@@ -35,6 +35,114 @@ let loginMode = "xtream";
 let sessionRestoreInProgress = false;
 const YOS_THEME_KEY = "yos-xtream-theme-v1";
 const YOS_DENSITY_KEY = "yos-xtream-density-v1";
+const YOS_MEMBERSHIP_SESSION_KEY = "yos-membership-session-v1";
+const membershipApiBase = String(window.YOS_MEMBERSHIP_API_BASE || "").trim().replace(/\/+$/, "");
+let membershipReady = false;
+
+function membershipConfigured() { return /^https:\/\//i.test(membershipApiBase); }
+function membershipSession() {
+  try {
+    const native = bridge();
+    const raw = native?.getMembershipSession ? native.getMembershipSession() : localStorage.getItem(YOS_MEMBERSHIP_SESSION_KEY);
+    return JSON.parse(raw || "null") || null;
+  }
+  catch { return null; }
+}
+function saveMembershipSession(value) {
+  try {
+    const raw = JSON.stringify(value);
+    const native = bridge();
+    if (native?.saveMembershipSession) return Boolean(readAccount(native.saveMembershipSession(raw)).ok);
+    localStorage.setItem(YOS_MEMBERSHIP_SESSION_KEY, raw); return true;
+  }
+  catch { return false; }
+}
+function clearMembershipSession() {
+  try {
+    const native = bridge();
+    if (native?.clearMembershipSession) native.clearMembershipSession();
+    else localStorage.removeItem(YOS_MEMBERSHIP_SESSION_KEY);
+  } catch { /* Almacenamiento no disponible. */ }
+}
+async function membershipApi(path, options = {}) {
+  const response = await fetch(membershipApiBase + path, { cache: "no-store", ...options, headers: { "content-type": "application/json", ...(options.headers || {}) } });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || "No se pudo contactar el acceso YOS.");
+  return data;
+}
+function showMembershipStatus(text, kind = "") { setStatus("membership-status", text, kind); }
+function showMembershipLogin() {
+  membershipReady = false;
+  $("catalog-view").hidden = true;
+  $("login-view").hidden = true;
+  $("membership-view").hidden = false;
+}
+async function enterProviderSetup() {
+  membershipReady = true;
+  $("membership-view").hidden = true;
+  $("login-view").hidden = false;
+  const session = membershipSession();
+  const account = session?.account;
+  if (account?.expiresAt) {
+    const expiry = new Date(account.expiresAt).toLocaleDateString(undefined, { day: "2-digit", month: "2-digit", year: "numeric" });
+    setStatus("login-status", "Acceso YOS activo · vence " + expiry + ". Configura tu proveedor.", "ok");
+  }
+  restoreSavedSession();
+}
+async function validateMembershipSession() {
+  const saved = membershipSession();
+  if (!membershipConfigured()) {
+    showMembershipLogin();
+    showMembershipStatus("El acceso YOS aún no está activado. El administrador debe configurar la URL HTTPS de Membership antes de publicar esta versión.", "error");
+    return false;
+  }
+  if (!saved?.token) { showMembershipLogin(); return false; }
+  try {
+    const data = await membershipApi("/v1/me", { headers: { authorization: "Bearer " + saved.token } });
+    if (!data.account?.accessAllowed) throw new Error("Tu suscripción no está activa.");
+    saveMembershipSession({ token: saved.token, account: data.account });
+    await enterProviderSetup();
+    return true;
+  } catch (error) {
+    clearMembershipSession(); showMembershipLogin();
+    showMembershipStatus(error.message || "Tu sesión YOS venció. Inicia sesión nuevamente.", "error");
+    return false;
+  }
+}
+
+$("membership-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  if (!membershipConfigured()) {
+    showMembershipStatus("El acceso YOS aún no está activado en esta versión. Configura primero la API HTTPS de Membership.", "error");
+    return;
+  }
+  const username = $("membership-username").value.trim();
+  const password = $("membership-password").value;
+  const button = $("membership-login-button");
+  button.disabled = true; showMembershipStatus("Verificando acceso YOS…");
+  try {
+    const data = await membershipApi("/v1/auth/login", { method: "POST", body: JSON.stringify({ username, password, deviceId: navigator.userAgent.slice(0, 160) }) });
+    if (!data.account?.accessAllowed || !data.token) throw new Error("La cuenta no tiene acceso activo.");
+    saveMembershipSession({ token: data.token, account: data.account });
+    $("membership-password").value = "";
+    await enterProviderSetup();
+  } catch (error) { showMembershipStatus(error.message || "No se pudo iniciar sesión.", "error"); }
+  finally { button.disabled = false; }
+});
+
+$("membership-change-request").addEventListener("click", async () => {
+  if (!membershipConfigured()) {
+    showMembershipStatus("El administrador debe activar primero YOS Membership para recibir solicitudes.", "error");
+    return;
+  }
+  const username = $("membership-username").value.trim();
+  if (!username) { showMembershipStatus("Escribe primero tu usuario YOS para solicitar el cambio.", "error"); $("membership-username").focus(); return; }
+  const wantsUsername = window.confirm("Pulsa Aceptar para solicitar cambio de USUARIO. Pulsa Cancelar para solicitar cambio de CONTRASEÑA.");
+  try {
+    await membershipApi("/v1/change-requests", { method: "POST", body: JSON.stringify({ username, type: wantsUsername ? "username" : "password" }) });
+    showMembershipStatus("Solicitud recibida. El administrador YOS la revisará y recibirá el aviso configurado.", "ok");
+  } catch (error) { showMembershipStatus(error.message || "No se pudo enviar la solicitud.", "error"); }
+});
 
 function applyYosTheme(theme) {
   const safeTheme = ["yos", "ocean", "amber"].includes(theme) ? theme : "yos";
@@ -813,6 +921,7 @@ document.querySelectorAll(".source-option").forEach(button => button.addEventLis
 
 $("login-form").addEventListener("submit", async event => {
   event.preventDefault();
+  if (!membershipReady) { showMembershipLogin(); showMembershipStatus("Ingresa primero con tu cuenta YOS.", "error"); return; }
   if (loginMode === "m3u") {
     try { await connectDirectM3u(); }
     catch (error) {
@@ -1769,13 +1878,17 @@ function restoreSavedSession() {
   return true;
 }
 
-window.yosResumeSession = restoreSavedSession;
-window.addEventListener("online", restoreSavedSession);
+window.yosResumeSession = () => membershipReady && restoreSavedSession();
+window.addEventListener("online", () => membershipReady && restoreSavedSession());
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible") restoreSavedSession();
+  if (document.visibilityState === "visible" && membershipReady) restoreSavedSession();
 });
 configurePersistentSessionOption();
-restoreSavedSession();
+validateMembershipSession().finally(() => {
+  try {
+    if (bridge()?.isTelevision?.() && !$("membership-view").hidden) $("membership-username").focus({ preventScroll: true });
+  } catch { /* La aplicación también funciona sin bridge nativo. */ }
+});
 
 try {
   const nativeBridge = bridge();

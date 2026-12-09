@@ -28,9 +28,11 @@ services:
       - key: YOS_ADMIN_KEY
         generateValue: true
       - key: SESSION_HOURS
-        value: "24"
+        value: "720"
       - key: LOGIN_ATTEMPTS_PER_15_MIN
         value: "10"
+      - key: ADMIN_NOTIFY_EMAIL
+        value: suazasti@gmail.com
       - key: ALLOWED_ORIGINS
         value: https://appassets.androidplatform.net
       - key: PGSSLMODE

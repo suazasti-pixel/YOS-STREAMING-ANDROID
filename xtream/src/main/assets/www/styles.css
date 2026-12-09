@@ -154,5 +154,10 @@ body.tv-remote .parental-dialog{width:min(700px,82vw);padding:30px}body.tv-remot
 .source-option.active{color:#fff;background:#25121b;border-color:#8c2144;box-shadow:inset 0 0 0 1px #ff14502b}
 .source-option:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 
+/* Acceso YOS previo al formulario de proveedor. */
+.membership-card{max-width:470px}.membership-card .text-button{display:block;margin:14px auto 0;text-align:center}
+body.tv-remote .membership-card{max-width:680px;padding:40px}body.tv-remote .membership-card h1{font-size:42px}body.tv-remote .membership-card .intro{font-size:20px}body.tv-remote .membership-card label{font-size:18px}body.tv-remote .membership-card input,body.tv-remote .membership-card .button{min-height:64px;font-size:18px}
+@media(max-width:650px){.membership-card .text-button{font-size:12px}.membership-card{padding:20px 18px}}
+
 #account-summary.account-expiring{color:#ffd36a;font-weight:800}
 #account-summary.account-expired{color:#ff6f8e;font-weight:900}

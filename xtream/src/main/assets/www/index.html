@@ -22,7 +22,25 @@
   </header>
 
   <main>
-    <section id="login-view" class="login-wrap">
+    <section id="membership-view" class="login-wrap">
+      <div class="login-card membership-card">
+        <span class="eyebrow">ACCESO YOS</span>
+        <h1>Ingresa a YOS Xtream</h1>
+        <p class="intro">Usa tu usuario y contraseña YOS antes de configurar una cuenta Xtream o una lista M3U.</p>
+        <form id="membership-form" autocomplete="on">
+          <label for="membership-username">Usuario YOS</label>
+          <input id="membership-username" type="text" autocomplete="username" minlength="3" maxlength="40" required>
+          <label for="membership-password">Contraseña YOS</label>
+          <input id="membership-password" type="password" autocomplete="current-password" required>
+          <button id="membership-login-button" class="button primary" type="submit">ACCEDER</button>
+        </form>
+        <button id="membership-change-request" class="text-button" type="button">Solicitar cambio de usuario o contraseña</button>
+        <p id="membership-status" class="status" role="status" aria-live="polite"></p>
+        <p class="fine-print">Tus datos de acceso YOS son distintos de los datos del proveedor. La solicitud se revisa únicamente desde la administración YOS.</p>
+      </div>
+    </section>
+
+    <section id="login-view" class="login-wrap" hidden>
       <div class="login-card">
         <span class="eyebrow">YOS STREAMING</span>
         <h1>Conecta tu cuenta</h1>
@@ -156,6 +174,7 @@
     <div id="diagnostics-result" class="diagnostics-result" role="status" aria-live="polite">Pulsa para revisar la conexión.</div>
     <button id="diagnostics-run" class="button primary" type="button">REVISAR CONEXIÓN</button>
   </dialog>
-  <script src="app.js?v=33"></script>
+  <script src="membership-config.js?v=1"></script>
+  <script src="app.js?v=36"></script>
 </body>
 </html>

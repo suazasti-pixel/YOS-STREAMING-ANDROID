@@ -46,6 +46,11 @@
         </form><p class="muted">Cambiar usuario, clave o suspender la cuenta revoca sus sesiones abiertas.</p>
       </section>
       <section class="panel">
+        <div class="section-title"><h2>Solicitudes de cambio</h2><button class="secondary" id="reload-change-requests">ACTUALIZAR</button></div>
+        <p class="muted">Solo el administrador cambia usuario o contraseña. Las solicitudes no incluyen contraseñas.</p>
+        <div class="table-wrap"><table><thead><tr><th>Fecha</th><th>Usuario</th><th>Solicitud</th><th>Mensaje</th><th></th></tr></thead><tbody id="change-requests"></tbody></table></div>
+      </section>
+      <section class="panel">
         <div class="section-title"><h2>Actividad reciente</h2><button class="secondary" id="reload-events">ACTUALIZAR</button></div>
         <div class="table-wrap"><table><thead><tr><th>Fecha</th><th>Usuario</th><th>Evento</th><th>Dispositivo</th><th>IP</th></tr></thead><tbody id="events"></tbody></table></div>
       </section>

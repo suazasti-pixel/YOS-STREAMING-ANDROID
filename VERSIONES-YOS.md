@@ -1,5 +1,13 @@
 # Versiones principales de YOS
 
+## YOS Xtream Android 2.36 y LG 3.28 — acceso YOS antes del proveedor
+
+- La app muestra primero el acceso YOS antes de revelar la configuración Xtream o M3U. El token de Android se conserva cifrado con Android Keystore; webOS usa su almacenamiento local para el token, nunca para la contraseña YOS.
+- La suscripción se verifica con YOS Membership y puede durar hasta 30 días; al vencerse, el servidor impide llegar al catálogo o a la configuración del proveedor.
+- Si una persona olvida sus datos, puede solicitar cambio de usuario o contraseña. La app nunca permite definir una clave nueva: la solicitud se revisa y resuelve solamente desde el panel del administrador YOS.
+- El backend registra solicitudes pendientes y puede avisar a `suazasti@gmail.com` cuando se configuren `RESEND_API_KEY` y `MAIL_FROM`; sin esas claves, las solicitudes siguen visibles en el panel y no se envían correos falsos.
+- Android `versionCode 41`, `versionName 2.36`: `YOS-2.36-XTREAM-ANDROID-APK`. LG `version 3.28.0`: `YOS-3.28-LG-webOS-IPK` y `YOS-3.28-LG-Instalador-Windows`. Requiere publicar la API HTTPS y colocar su URL en `membership-config.js` antes de compilar una edición operativa.
+
 ## YOS Xtream Android 2.35 y LG 3.27 — navegación y catálogo adaptables
 
 - El selector **Xtream / Lista M3U** responde también a las flechas izquierda y derecha, además de OK/Enter. Esto evita depender del puntero en TV Box Claro, XqPro, controles con mini teclado y Magic Remote.

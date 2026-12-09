@@ -295,6 +295,52 @@ public class MainActivity extends Activity {
             getSharedPreferences(PREFS, MODE_PRIVATE).edit().remove("credentials").apply();
         }
 
+        @JavascriptInterface public String getMembershipSession() {
+            JSONObject result = new JSONObject();
+            try {
+                String encrypted = getSharedPreferences(PREFS, MODE_PRIVATE).getString("membership_session", null);
+                if (encrypted == null) return result.put("saved", false).toString();
+                byte[] packed = Base64.decode(encrypted, Base64.NO_WRAP);
+                int ivLength = packed[0] & 0xff;
+                if (ivLength < 12 || packed.length <= ivLength + 1) throw new Exception("Almacenamiento inválido");
+                byte[] iv = Arrays.copyOfRange(packed, 1, ivLength + 1);
+                byte[] cipherText = Arrays.copyOfRange(packed, ivLength + 1, packed.length);
+                Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+                cipher.init(Cipher.DECRYPT_MODE, secretKey(), new GCMParameterSpec(128, iv));
+                return new String(cipher.doFinal(cipherText), StandardCharsets.UTF_8);
+            } catch (Exception error) {
+                getSharedPreferences(PREFS, MODE_PRIVATE).edit().remove("membership_session").apply();
+                try { return result.put("saved", false).toString(); } catch (Exception ignored) { return "{}"; }
+            }
+        }
+
+        @JavascriptInterface public String saveMembershipSession(String sessionJson) {
+            JSONObject result = new JSONObject();
+            try {
+                if (sessionJson == null || sessionJson.length() > 8_192) throw new Exception("Sesión inválida");
+                // Parsear antes de cifrar evita guardar texto no estructurado desde la WebView.
+                new JSONObject(sessionJson);
+                Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+                cipher.init(Cipher.ENCRYPT_MODE, secretKey());
+                byte[] iv = cipher.getIV();
+                byte[] encrypted = cipher.doFinal(sessionJson.getBytes(StandardCharsets.UTF_8));
+                byte[] packed = new byte[1 + iv.length + encrypted.length];
+                packed[0] = (byte) iv.length;
+                System.arraycopy(iv, 0, packed, 1, iv.length);
+                System.arraycopy(encrypted, 0, packed, 1 + iv.length, encrypted.length);
+                getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString("membership_session", Base64.encodeToString(packed, Base64.NO_WRAP)).apply();
+                result.put("ok", true);
+            } catch (Exception error) {
+                try { result.put("ok", false).put("error", "No se pudo guardar la sesión YOS de forma segura."); }
+                catch (Exception ignored) { return "{\"ok\":false}"; }
+            }
+            return result.toString();
+        }
+
+        @JavascriptInterface public void clearMembershipSession() {
+            getSharedPreferences(PREFS, MODE_PRIVATE).edit().remove("membership_session").apply();
+        }
+
         @JavascriptInterface public void downloadM3uAsync(String requestId, String rawUrl) {
             if (requestId == null || requestId.isEmpty() || requestId.length() > 80) return;
             FutureTask<Void> task = new FutureTask<>(() -> {

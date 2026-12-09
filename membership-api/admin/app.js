@@ -29,10 +29,36 @@ function renderEvents(events) {
   const tbody = $("events"); tbody.replaceChildren();
   for (const event of events) { const row = tbody.insertRow(); cell(row, date(event.created_at)); cell(row, event.identifier); cell(row, event.event); cell(row, event.device_id || "—"); cell(row, event.ip_address || "—"); }
 }
+function renderChangeRequests(requests) {
+  const tbody = $("change-requests"); tbody.replaceChildren();
+  if (!requests.length) { const row = tbody.insertRow(); const empty = cell(row, "No hay solicitudes pendientes."); empty.colSpan = 5; return; }
+  for (const request of requests) {
+    const row = tbody.insertRow();
+    cell(row, date(request.created_at));
+    cell(row, request.username || request.email || "—");
+    cell(row, request.request_type === "username" ? "Cambiar usuario" : "Cambiar contraseña");
+    cell(row, request.message || "—");
+    const actions = row.insertCell();
+    const edit = document.createElement("button"); edit.className = "secondary"; edit.textContent = "EDITAR CUENTA"; edit.addEventListener("click", () => { const user = users.find(item => item.id === request.user_id); if (user) editUser(user); });
+    const resolve = document.createElement("button"); resolve.className = "secondary"; resolve.textContent = "RESOLVER"; resolve.addEventListener("click", () => resolveChangeRequest(request.id, "resolve"));
+    const reject = document.createElement("button"); reject.className = "secondary"; reject.textContent = "RECHAZAR"; reject.addEventListener("click", () => resolveChangeRequest(request.id, "reject"));
+    actions.append(edit, resolve, reject);
+  }
+}
+async function loadChangeRequests() {
+  const data = await api("/v1/admin/change-requests?status=pending");
+  renderChangeRequests(data.requests || []);
+}
+async function resolveChangeRequest(id, action) {
+  const note = window.prompt(action === "resolve" ? "Nota opcional para registrar la solución:" : "Motivo opcional del rechazo:", "");
+  if (note === null) return;
+  try { await api(`/v1/admin/change-requests/${id}/${action}`, { method: "POST", body: JSON.stringify({ note }) }); await loadChangeRequests(); message("Solicitud actualizada.", "ok"); }
+  catch (error) { message(error.message, "error"); }
+}
 async function refresh() {
   message("Cargando cuentas y actividad…");
-  const [userData, eventData] = await Promise.all([api("/v1/admin/users"), api("/v1/admin/events?limit=100")]);
-  users = userData.users; renderUsers(); renderEvents(eventData.events); message("Conectado. Las contraseñas nunca se muestran.", "ok");
+  const [userData, eventData, changeData] = await Promise.all([api("/v1/admin/users"), api("/v1/admin/events?limit=100"), api("/v1/admin/change-requests?status=pending")]);
+  users = userData.users; renderUsers(); renderEvents(eventData.events); renderChangeRequests(changeData.requests || []); message("Conectado. Las contraseñas nunca se muestran.", "ok");
 }
 function editUser(user) {
   const form = $("edit-form"); form.elements.id.value = user.id; form.elements.username.value = user.username || (user.email || "").split("@")[0];
@@ -63,6 +89,7 @@ $("edit-form").addEventListener("submit", async event => {
 });
 $("reload").addEventListener("click", () => refresh().catch(error => message(error.message, "error")));
 $("reload-events").addEventListener("click", () => refresh().catch(error => message(error.message, "error")));
+$("reload-change-requests").addEventListener("click", () => loadChangeRequests().catch(error => message(error.message, "error")));
 $("cancel-edit").addEventListener("click", () => { $("edit-panel").hidden = true; });
 $("disconnect").addEventListener("click", () => { adminKey = ""; sessionStorage.clear(); location.reload(); });
 $("api-url").value = sessionStorage.getItem("yos-admin-url") || location.origin;

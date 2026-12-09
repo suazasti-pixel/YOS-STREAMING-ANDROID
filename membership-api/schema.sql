@@ -40,6 +40,22 @@ CREATE INDEX IF NOT EXISTS yos_renewals_pending_idx ON yos_renewal_requests(stat
 CREATE UNIQUE INDEX IF NOT EXISTS yos_one_pending_renewal_per_user_idx
   ON yos_renewal_requests(user_id) WHERE status = 'pending';
 
+-- Las solicitudes no contienen contraseñas nuevas. El administrador las
+-- atiende desde el panel y allí decide si cambia usuario o contraseña.
+CREATE TABLE IF NOT EXISTS yos_change_requests (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES yos_users(id) ON DELETE CASCADE,
+  request_type TEXT NOT NULL CHECK (request_type IN ('password', 'username')),
+  message TEXT,
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'resolved', 'rejected')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  resolved_at TIMESTAMPTZ,
+  admin_note TEXT
+);
+CREATE INDEX IF NOT EXISTS yos_change_requests_pending_idx ON yos_change_requests(status, created_at);
+CREATE UNIQUE INDEX IF NOT EXISTS yos_one_pending_change_request_per_user_idx
+  ON yos_change_requests(user_id) WHERE status = 'pending';
+
 -- Idempotent migration for databases created with membership-api 0.1.0.
 ALTER TABLE yos_users ALTER COLUMN email DROP NOT NULL;
 ALTER TABLE yos_users ADD COLUMN IF NOT EXISTS username TEXT;
@@ -54,7 +70,7 @@ CREATE TABLE IF NOT EXISTS yos_access_events (
   id BIGSERIAL PRIMARY KEY,
   user_id UUID REFERENCES yos_users(id) ON DELETE SET NULL,
   identifier TEXT NOT NULL,
-  event TEXT NOT NULL CHECK (event IN ('login_success', 'login_failed', 'login_suspended', 'login_expired', 'logout', 'admin_update', 'admin_suspend', 'session_revoked')),
+  event TEXT NOT NULL CHECK (event IN ('login_success', 'login_failed', 'login_suspended', 'login_expired', 'logout', 'admin_update', 'admin_suspend', 'session_revoked', 'change_requested')),
   device_id TEXT,
   ip_address INET,
   user_agent TEXT,
@@ -63,3 +79,8 @@ CREATE TABLE IF NOT EXISTS yos_access_events (
 );
 CREATE INDEX IF NOT EXISTS yos_access_events_user_time_idx ON yos_access_events(user_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS yos_access_events_time_idx ON yos_access_events(created_at DESC);
+
+-- Amplía instalaciones ya existentes de la API 0.2.0.
+ALTER TABLE yos_access_events DROP CONSTRAINT IF EXISTS yos_access_events_event_check;
+ALTER TABLE yos_access_events ADD CONSTRAINT yos_access_events_event_check
+  CHECK (event IN ('login_success', 'login_failed', 'login_suspended', 'login_expired', 'logout', 'admin_update', 'admin_suspend', 'session_revoked', 'change_requested'));

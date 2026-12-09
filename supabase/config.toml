@@ -1,0 +1,3 @@
+[functions.yos-membership]
+# La función implementa su propia sesión YOS (Bearer token), no Supabase Auth.
+verify_jwt = false

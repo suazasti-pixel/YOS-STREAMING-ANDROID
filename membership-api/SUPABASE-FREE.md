@@ -1,0 +1,21 @@
+# Publicar YOS Membership en Supabase Free
+
+Esta alternativa no pide tarjeta para comenzar. Reemplaza el despliegue de Render: no se usan `render.yaml`, `DATABASE_URL` ni el proceso Node.js para esta modalidad.
+
+## En el panel de Supabase
+
+1. Pulsa **New project**, selecciona la organización, escribe como nombre `yos-membership` y crea una contraseña fuerte para la base de datos. Guarda esa contraseña únicamente para ti.
+2. Cuando el proyecto termine de crearse, abre **SQL Editor** → **New query**, pega y ejecuta el contenido de `supabase/migrations/20261209000100_yos_membership.sql`.
+3. Abre **Edge Functions** → **Create a new function**, usa el nombre `yos-membership` y pega el contenido de `supabase/functions/yos-membership/index.ts`. Pulsa **Deploy**.
+4. En **Edge Functions** → **Secrets**, crea `YOS_ADMIN_KEY` con una clave privada aleatoria de al menos 32 caracteres. Opcionalmente crea `SESSION_HOURS=720`.
+5. La URL para las apps será `https://TU_PROJECT_REF.supabase.co/functions/v1/yos-membership`. Pon esa URL, sin ninguna clave, en `membership-config.js` antes de compilar Android o webOS.
+
+## Administración
+
+El panel existente `membership-api/admin/` se conserva como panel local estático. Ábrelo desde un servidor HTTPS de confianza y escribe la URL anterior junto con `YOS_ADMIN_KEY`. La clave no se incorpora en APK, IPK ni en el código de las apps.
+
+La función solo usa la `service role key` dentro de Supabase. Las tablas tienen RLS activado y no exponen contraseñas ni sesiones desde la API pública de Supabase.
+
+## Límite de la modalidad Free
+
+Es adecuada para pruebas: si el proyecto queda inactivo durante una semana, Supabase puede pausarlo. Al volver a usarlo hay que reactivarlo desde el panel. Antes de vender suscripciones o depender de él todos los días, conviene pasar a un plan de producción o un proveedor propio.

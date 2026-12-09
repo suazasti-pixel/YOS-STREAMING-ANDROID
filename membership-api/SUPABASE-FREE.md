@@ -12,7 +12,7 @@ Esta alternativa no pide tarjeta para comenzar. Reemplaza el despliegue de Rende
 
 ## Administración
 
-El panel existente `membership-api/admin/` se conserva como panel local estático. Ábrelo desde un servidor HTTPS de confianza y escribe la URL anterior junto con `YOS_ADMIN_KEY`. La clave no se incorpora en APK, IPK ni en el código de las apps.
+El panel existente `membership-api/admin/` se conserva como panel local estático. En Windows, abre `membership-api/admin/ABRIR-PANEL-ADMIN.bat`; la URL de esta función ya aparece escrita. Introduce únicamente `YOS_ADMIN_KEY` en el panel. La clave no se incorpora en APK, IPK ni en el código de las apps.
 
 La función solo usa la `service role key` dentro de Supabase. Las tablas tienen RLS activado y no exponen contraseñas ni sesiones desde la API pública de Supabase.
 

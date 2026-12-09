@@ -92,4 +92,6 @@ $("reload-events").addEventListener("click", () => refresh().catch(error => mess
 $("reload-change-requests").addEventListener("click", () => loadChangeRequests().catch(error => message(error.message, "error")));
 $("cancel-edit").addEventListener("click", () => { $("edit-panel").hidden = true; });
 $("disconnect").addEventListener("click", () => { adminKey = ""; sessionStorage.clear(); location.reload(); });
-$("api-url").value = sessionStorage.getItem("yos-admin-url") || location.origin;
+// El panel puede abrirse directamente desde Windows. En ese caso no tiene un
+// origen HTTP propio, por eso se preconfigura la URL pública de YOS Membership.
+$("api-url").value = sessionStorage.getItem("yos-admin-url") || "https://qaiptsxbgwqjosqqvnkp.supabase.co/functions/v1/yos-membership";

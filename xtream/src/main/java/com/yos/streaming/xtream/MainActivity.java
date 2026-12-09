@@ -422,7 +422,7 @@ public class MainActivity extends Activity {
             connection.setReadTimeout(25000);
             connection.setInstanceFollowRedirects(false);
             connection.setRequestProperty("Accept", "application/vnd.apple.mpegurl, audio/x-mpegurl, text/plain, */*");
-            connection.setRequestProperty("User-Agent", "YOS-Xtream-Android/2.30");
+            connection.setRequestProperty("User-Agent", "YOS-Xtream-Android/2.35");
             try {
                 if (Thread.currentThread().isInterrupted()) throw new IOException("La carga de la lista fue cancelada.");
                 int status = connection.getResponseCode();
@@ -562,7 +562,7 @@ public class MainActivity extends Activity {
         connection.setRequestMethod("GET");
         connection.setRequestProperty("Accept", "application/json, */*");
         connection.setRequestProperty("Accept-Encoding", "gzip");
-        connection.setRequestProperty("User-Agent", "YOS-Xtream-Android/2.14");
+        connection.setRequestProperty("User-Agent", "YOS-Xtream-Android/2.35");
         try {
             int status = connection.getResponseCode();
             if (status < 200 || status >= 300) throw new Exception("El servidor respondió HTTP " + status + ".");

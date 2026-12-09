@@ -159,14 +159,14 @@ public final class PlayerActivity extends Activity {
         selectedTitle = getIntent().getStringExtra(EXTRA_TITLE);
         DefaultLoadControl loadControl = new DefaultLoadControl.Builder()
             // A deeper buffer absorbs short Wi-Fi and provider hiccups, especially on live TV.
-            .setBufferDurationsMs(30000, 90000, 1800, 3500)
+            .setBufferDurationsMs(35000, 105000, 1400, 2800)
             .setPrioritizeTimeOverSizeThresholds(true)
             .build();
         DefaultHttpDataSource.Factory dataSource = new DefaultHttpDataSource.Factory()
             .setConnectTimeoutMs(12000)
             .setReadTimeoutMs(25000)
             .setAllowCrossProtocolRedirects(true)
-            .setUserAgent("YOS-Xtream/2.34");
+            .setUserAgent("YOS-Xtream/2.35");
         DefaultMediaSourceFactory mediaSourceFactory = new DefaultMediaSourceFactory(dataSource)
             .setLoadErrorHandlingPolicy(new DefaultLoadErrorHandlingPolicy(4));
         player = new ExoPlayer.Builder(this)

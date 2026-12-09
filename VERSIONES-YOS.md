@@ -1,5 +1,13 @@
 # Versiones principales de YOS
 
+## YOS Xtream Android 2.35 y LG 3.27 — navegación y catálogo adaptables
+
+- El selector **Xtream / Lista M3U** responde también a las flechas izquierda y derecha, además de OK/Enter. Esto evita depender del puntero en TV Box Claro, XqPro, controles con mini teclado y Magic Remote.
+- Un televisor estrena la app en vista Grande; el celular se conserva equilibrado. El usuario puede cambiarlo desde **Vista** sin alterar su cuenta.
+- La fecha de vencimiento entregada por una cuenta Xtream ahora muestra fecha y días restantes. Durante los últimos siete días aparece resaltada y, si está vencida, se señala claramente. Las listas M3U no muestran vencimiento porque ese dato no existe en el formato.
+- Android amplía el búfer de estabilidad para Wi-Fi variable y conserva inicio rápido; webOS admite listas M3U de hasta 25 MB, procesadas por partes para no bloquear el control remoto.
+- Android `versionCode 40`, `versionName 2.35`: `YOS-2.35-XTREAM-ANDROID-APK`. LG `version 3.27.0`: `YOS-3.27-LG-webOS-IPK` y `YOS-3.27-LG-Instalador-Windows`.
+
 ## YOS Xtream Android 2.34 y LG 3.26 — reproducción más estable
 
 - Android conserva hasta 90 segundos de búfer, adapta la carga ante cortes cortos y reintenta automáticamente hasta tres veces los errores transitorios de red. Los canales en vivo vuelven al punto en directo al reconectar.

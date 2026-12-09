@@ -58,8 +58,43 @@ function applyYosDensity(density) {
 }
 
 function readYosDensity() {
-  try { return localStorage.getItem(YOS_DENSITY_KEY) || "balanced"; }
+  try {
+    const saved = localStorage.getItem(YOS_DENSITY_KEY);
+    if (saved) return saved;
+    return bridge()?.isTelevision?.() ? "large" : "balanced";
+  }
   catch { return "balanced"; }
+}
+
+function updateAccountSummary(info) {
+  const summary = $("account-summary");
+  summary.classList.remove("account-expiring", "account-expired");
+  if (state.credentials?.m3uMode) {
+    summary.textContent = "Lista M3U · " + state.credentials.m3uItems.length + " elementos";
+    return;
+  }
+  const rawExpiry = info?.exp_date;
+  if (!rawExpiry || !/^\d+$/.test(String(rawExpiry))) {
+    summary.textContent = "Cuenta conectada · El proveedor no informó fecha de vencimiento";
+    return;
+  }
+  const expiry = new Date(Number(rawExpiry) * 1000);
+  if (Number.isNaN(expiry.getTime())) {
+    summary.textContent = "Cuenta conectada · Fecha de vencimiento no reconocida";
+    return;
+  }
+  const days = Math.ceil((expiry.getTime() - Date.now()) / 86400000);
+  const date = expiry.toLocaleDateString(undefined, { day: "2-digit", month: "2-digit", year: "numeric" });
+  if (days < 0) {
+    summary.textContent = "Cuenta vencida desde " + date;
+    summary.classList.add("account-expired");
+  } else if (days === 0) {
+    summary.textContent = "Cuenta vence hoy · " + date;
+    summary.classList.add("account-expiring");
+  } else {
+    summary.textContent = "Cuenta conectada · Vence " + date + " · " + days + " " + (days === 1 ? "día" : "días") + " restantes";
+    if (days <= 7) summary.classList.add("account-expiring");
+  }
 }
 
 function cacheItems(key, rows) {
@@ -243,8 +278,7 @@ function openConnectedCatalog(info, credentials) {
   $("login-view").hidden = true;
   $("catalog-view").hidden = false;
   $("logout").hidden = false;
-  const exp = info?.exp_date && /^\d+$/.test(String(info.exp_date)) ? new Date(Number(info.exp_date) * 1000).toLocaleDateString() : "";
-  $("account-summary").textContent = state.credentials.m3uMode ? "Lista M3U · " + state.credentials.m3uItems.length + " elementos" : "Cuenta conectada" + (exp ? " · Vence " + exp : "");
+  updateAccountSummary(info);
   renderRecent();
   setStatus("login-status", "");
   showHome();
@@ -282,7 +316,7 @@ async function switchToM3uMode() {
   categoryCache.clear(); itemCache.clear(); fallbackCatalogCache.clear(); seriesCache.clear(); guideCache.clear();
   try { bridge()?.saveCredentials(account.server, account.username, account.password, m3uUrl, shouldPersistSession()); }
   catch { /* El catálogo sigue disponible aunque no se pueda recordar la cuenta. */ }
-  $("account-summary").textContent = "Lista M3U · " + items.length + " elementos";
+  updateAccountSummary(null);
   return true;
 }
 
@@ -765,6 +799,13 @@ $("m3u-url").addEventListener("input", () => { savedPlaylistUrl = ""; setHttpWar
 $("source-xtream").addEventListener("click", () => setLoginMode("xtream"));
 $("source-m3u").addEventListener("click", () => setLoginMode("m3u"));
 document.querySelectorAll(".source-option").forEach(button => button.addEventListener("keydown", event => {
+  if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+    event.preventDefault();
+    const next = event.key === "ArrowLeft" ? $("source-xtream") : $("source-m3u");
+    setLoginMode(next.id === "source-m3u" ? "m3u" : "xtream");
+    next.focus({ preventScroll: true });
+    return;
+  }
   if (event.key !== "Enter" && event.key !== " " && event.keyCode !== 23) return;
   event.preventDefault();
   setLoginMode(button.id === "source-m3u" ? "m3u" : "xtream");
@@ -827,8 +868,7 @@ $("login-form").addEventListener("submit", async event => {
     $("login-view").hidden = true;
     $("catalog-view").hidden = false;
     $("logout").hidden = false;
-    const exp = info?.exp_date && /^\d+$/.test(String(info.exp_date)) ? new Date(Number(info.exp_date) * 1000).toLocaleDateString() : "";
-    $("account-summary").textContent = state.credentials.m3uMode ? "Lista M3U · " + state.credentials.m3uItems.length + " elementos" : "Cuenta conectada" + (exp ? " · Vence " + exp : "");
+    updateAccountSummary(info);
     renderRecent();
     setStatus("login-status", "");
     showHome();

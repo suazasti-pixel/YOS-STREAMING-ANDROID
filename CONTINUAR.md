@@ -1,6 +1,8 @@
 # Continuar YOS STREAMING
 
-## Punto de continuación actual — 2026-10-31
+## Punto de continuación actual — 2026-12-09
+
+- Versión pendiente de compilación: **YOS Xtream Android 2.35** (`versionCode 40`) y **LG webOS 3.27**. Añade navegación izquierda/derecha entre Xtream y M3U, vista Grande automática en TV, fecha de vencimiento con días restantes y listas LG de hasta 25 MB.
 
 - Proyecto principal guardado en GitHub: https://github.com/suazasti-pixel/YOS-STREAMING-ANDROID, rama `main`.
 - Versión estable anterior de **YOS Xtream para Android y TV Box: 2.6**, `versionCode 11`. Commit: `126938150434138cb1eedc164d1e91c30405811b`; ejecución exitosa: https://github.com/suazasti-pixel/YOS-STREAMING-ANDROID/actions/runs/41093266559.

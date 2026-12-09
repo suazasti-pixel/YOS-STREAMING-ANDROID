@@ -18,7 +18,7 @@ var ACTIONS = {
   get_short_epg: true
 };
 var MAX_BYTES = 20 * 1024 * 1024;
-var MAX_M3U_BYTES = 10 * 1024 * 1024;
+var MAX_M3U_BYTES = 25 * 1024 * 1024;
 var M3U_CHUNK_CHARS = 262144;
 var m3uPlaylists = Object.create(null);
 
@@ -55,7 +55,7 @@ function fetchJson(url, callback, redirects) {
     headers: {
       Accept: "application/json, */*",
       "Accept-Encoding": "gzip",
-      "User-Agent": "YOS-Xtream-webOS/1.0"
+      "User-Agent": "YOS-Xtream-webOS/3.27"
     },
     timeout: 25000
   }, function (response) {
@@ -131,7 +131,7 @@ function fetchM3u(url, callback, redirects) {
     headers: {
       Accept: "application/vnd.apple.mpegurl, audio/mpegurl, application/x-mpegURL, text/plain, */*",
       "Accept-Encoding": "identity",
-      "User-Agent": "YOS-Xtream-webOS/1.0"
+      "User-Agent": "YOS-Xtream-webOS/3.27"
     },
     timeout: 30000
   }, function (response) {

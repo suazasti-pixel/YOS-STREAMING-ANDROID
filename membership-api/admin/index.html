@@ -44,8 +44,8 @@
         <form id="update-config-form" class="form-grid">
           <label>Aplicación<input name="appId" value="yos-xtream-android" pattern="[a-z0-9._-]{3,80}" required></label>
           <label>Plataforma<select name="platform"><option value="android">Android</option><option value="webos">WebOS</option><option value="web">Web</option></select></label>
-          <label>Versión publicada (código)<input name="currentVersionCode" type="number" min="0" value="45" required></label>
-          <label>Nombre de versión<input name="currentVersionName" maxlength="40" value="2.40"></label>
+          <label>Versión publicada (código)<input name="currentVersionCode" type="number" min="0" value="46" required></label>
+          <label>Nombre de versión<input name="currentVersionName" maxlength="40" value="2.41"></label>
           <label>Versión mínima obligatoria<input name="minimumVersionCode" type="number" min="0" value="0" required></label>
           <label>Actualización<select name="updateMode"><option value="none">Sin aviso</option><option value="optional">Opcional</option><option value="required">Obligatoria</option></select></label>
           <label>Enlace de descarga HTTPS<input name="downloadUrl" type="url" placeholder="https://..."></label>
@@ -53,8 +53,13 @@
           <label>Mensaje para todos<input name="announcement" maxlength="500" placeholder="Aviso discreto dentro de la app"></label>
           <label>Mantenimiento<select name="maintenanceEnabled"><option value="false">Desactivado</option><option value="true">Activado</option></select></label>
           <label>Mensaje de mantenimiento<input name="maintenanceMessage" maxlength="500" placeholder="Volvemos pronto"></label>
-          <label>Catálogo M3U central<select name="sharedCatalogEnabled"><option value="false">Desactivado</option><option value="true">Activado</option></select></label>
-          <label>URL M3U central<input name="sharedM3uUrl" type="url" placeholder="https://servidor.com/lista.m3u"></label>
+          <label>Catálogo central<select name="sharedCatalogEnabled"><option value="false">Desactivado</option><option value="true">Activado</option></select></label>
+          <label>Tipo de fuente<select name="sharedSourceType" id="shared-source-type"><option value="m3u">Lista M3U</option><option value="xtream">Xtream</option></select></label>
+          <label class="shared-m3u-field">URL M3U central<input name="sharedM3uUrl" type="url" placeholder="https://servidor.com/lista.m3u"></label>
+          <label class="shared-xtream-field" hidden>Servidor Xtream<input name="sharedXtreamServer" type="url" placeholder="http://servidor:puerto"></label>
+          <label class="shared-xtream-field" hidden>Usuario Xtream<input name="sharedXtreamUsername" autocomplete="off"></label>
+          <label class="shared-xtream-field" hidden>Contraseña Xtream<input name="sharedXtreamPassword" type="password" autocomplete="new-password"></label>
+          <p class="muted" id="shared-source-status">La fuente se cifra en el servidor. Las credenciales nunca se vuelven a mostrar.</p>
           <button>PUBLICAR CONFIGURACIÓN</button>
         </form>
         <p id="updates-status" class="muted" role="status"></p>

@@ -44,6 +44,11 @@ function renderOverview(data) {
   $("connected-apps").textContent = "Aplicaciones conectadas: " + ((data.connectedApps || []).join(", ") || "aún sin accesos registrados.");
 }
 function setUpdateStatus(text, kind = "") { const element = $("updates-status"); element.textContent = text; element.className = kind || "muted"; }
+function updateSourceFields() {
+  const type = $("update-config-form").elements.sharedSourceType.value;
+  document.querySelectorAll(".shared-m3u-field").forEach(element => { element.hidden = type !== "m3u"; });
+  document.querySelectorAll(".shared-xtream-field").forEach(element => { element.hidden = type !== "xtream"; });
+}
 function fillUpdateConfig(config) {
   const form = $("update-config-form"); if (!config) return;
   form.elements.appId.value = config.app_id || "yos-xtream-android";
@@ -58,7 +63,13 @@ function fillUpdateConfig(config) {
   form.elements.maintenanceEnabled.value = String(Boolean(config.maintenance_enabled));
   form.elements.maintenanceMessage.value = config.maintenance_message || "";
   form.elements.sharedCatalogEnabled.value = String(Boolean(config.shared_catalog_enabled));
-  form.elements.sharedM3uUrl.value = config.shared_m3u_url || "";
+  form.elements.sharedSourceType.value = config.shared_source_type || "m3u";
+  form.elements.sharedM3uUrl.value = "";
+  form.elements.sharedXtreamServer.value = "";
+  form.elements.sharedXtreamUsername.value = "";
+  form.elements.sharedXtreamPassword.value = "";
+  $("shared-source-status").textContent = config.shared_catalog_configured ? "Fuente central ya configurada y protegida. Déjala en blanco para conservarla; completa los campos para reemplazarla." : "La fuente se cifra en el servidor. Las credenciales nunca se vuelven a mostrar.";
+  updateSourceFields();
 }
 async function loadUpdateConfig() {
   try { const data = await api("/v1/admin/apps"); const app = (data.apps || []).find(item => item.app_id === $("update-config-form").elements.appId.value) || data.apps?.[0]; fillUpdateConfig(app); setUpdateStatus("Configuración central cargada.", "ok"); }
@@ -133,6 +144,7 @@ $("update-config-form").addEventListener("submit", async event => {
   try { await api(`/v1/admin/apps/${encodeURIComponent(appId)}`, { method: "PUT", body: JSON.stringify(values) }); setUpdateStatus("Configuración publicada. Las apps la recibirán al abrirse.", "ok"); }
   catch (error) { setUpdateStatus(error.message, "error"); }
 });
+$("shared-source-type").addEventListener("change", updateSourceFields);
 $("reload").addEventListener("click", () => refresh().catch(error => message(error.message, "error")));
 $("reload-events").addEventListener("click", () => refresh().catch(error => message(error.message, "error")));
 $("reload-change-requests").addEventListener("click", () => loadChangeRequests().catch(error => message(error.message, "error")));

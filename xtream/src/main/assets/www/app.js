@@ -36,37 +36,38 @@ let sessionRestoreInProgress = false;
 const YOS_THEME_KEY = "yos-xtream-theme-v1";
 const YOS_DENSITY_KEY = "yos-xtream-density-v1";
 const YOS_MEMBERSHIP_SESSION_KEY = "yos-membership-session-v1";
+const YOS_MEMBERSHIP_USERNAME_KEY = "yos-membership-username-v1";
 const membershipApiBase = String(window.YOS_MEMBERSHIP_API_BASE || "").trim().replace(/\/+$/, "");
 const yosAppId = String(window.YOS_APP_ID || "yos-xtream-android");
 const yosAppVersionCode = Number(window.YOS_APP_VERSION_CODE || 0);
 let membershipReady = false;
 let centralAccessBlocked = false;
 let membershipExpiryTimer = 0;
+let activeMembershipSession = null;
 
 function membershipConfigured() { return /^https:\/\//i.test(membershipApiBase); }
-function membershipSession() {
-  try {
-    const native = bridge();
-    const raw = native?.getMembershipSession ? native.getMembershipSession() : localStorage.getItem(YOS_MEMBERSHIP_SESSION_KEY);
-    return JSON.parse(raw || "null") || null;
-  }
-  catch { return null; }
-}
+function membershipSession() { return activeMembershipSession; }
 function saveMembershipSession(value) {
-  try {
-    const raw = JSON.stringify(value);
-    const native = bridge();
-    if (native?.saveMembershipSession) return Boolean(readAccount(native.saveMembershipSession(raw)).ok);
-    localStorage.setItem(YOS_MEMBERSHIP_SESSION_KEY, raw); return true;
-  }
-  catch { return false; }
+  activeMembershipSession = value && value.token ? value : null;
+  return Boolean(activeMembershipSession);
 }
 function clearMembershipSession() {
+  activeMembershipSession = null;
   try {
     const native = bridge();
     if (native?.clearMembershipSession) native.clearMembershipSession();
     else localStorage.removeItem(YOS_MEMBERSHIP_SESSION_KEY);
   } catch { /* Almacenamiento no disponible. */ }
+}
+function restoreRememberedMembershipUsername() {
+  try { $("membership-username").value = localStorage.getItem(YOS_MEMBERSHIP_USERNAME_KEY) || ""; }
+  catch { /* El navegador puede impedir el almacenamiento local. */ }
+}
+function rememberMembershipUsername(username) {
+  try {
+    if ($("membership-remember-username").checked) localStorage.setItem(YOS_MEMBERSHIP_USERNAME_KEY, username);
+    else localStorage.removeItem(YOS_MEMBERSHIP_USERNAME_KEY);
+  } catch { /* La autenticación sigue funcionando sin recordar el usuario. */ }
 }
 async function membershipApi(path, options = {}) {
   const response = await fetch(membershipApiBase + path, { cache: "no-store", ...options, headers: { "content-type": "application/json", "x-yos-app": "YOS Xtream Android", ...(options.headers || {}) } });
@@ -133,9 +134,14 @@ async function enterProviderSetup() {
   scheduleMembershipExpiry(account);
   try {
     const data = await membershipApi(`/v1/catalog?app=${encodeURIComponent(yosAppId)}`, { headers: { authorization: "Bearer " + session.token } });
-    if (data.m3uUrl) {
+    if (data.source?.type === "m3u" && data.source.url) {
       $("login-view").hidden = true;
-      await connectDirectM3u(data.m3uUrl, true);
+      await connectDirectM3u(data.source.url, true);
+      return;
+    }
+    if (data.source?.type === "xtream" && data.source.server && data.source.username && data.source.password) {
+      $("login-view").hidden = true;
+      await connectCentralXtream(data.source);
       return;
     }
   } catch { /* Sin catálogo central: se conserva el inicio de proveedor manual. */ }
@@ -180,6 +186,7 @@ $("membership-form").addEventListener("submit", async event => {
     const data = await membershipApi("/v1/auth/login", { method: "POST", body: JSON.stringify({ username, password, deviceId: navigator.userAgent.slice(0, 160) }) });
     if (!data.account?.accessAllowed || !data.token) throw new Error("La cuenta no tiene acceso activo.");
     saveMembershipSession({ token: data.token, account: data.account });
+    rememberMembershipUsername(username);
     $("membership-password").value = "";
     await enterProviderSetup();
   } catch (error) { showMembershipStatus(error.message || "No se pudo iniciar sesión.", "error"); }
@@ -422,11 +429,13 @@ function setLoginMode(mode) {
   }
 }
 
-function openConnectedCatalog(info, credentials) {
-  const remember = shouldPersistSession();
-  const stored = bridge().saveCredentials(credentials.server, credentials.username, credentials.password, credentials.playlistUrl || "", remember);
-  const storageResult = readAccount(stored);
-  if (!storageResult.ok) throw new Error(storageResult.error || "No se pudieron guardar los datos de forma segura.");
+function openConnectedCatalog(info, credentials, persistCredentials = true) {
+  if (persistCredentials) {
+    const remember = shouldPersistSession();
+    const stored = bridge().saveCredentials(credentials.server, credentials.username, credentials.password, credentials.playlistUrl || "", remember);
+    const storageResult = readAccount(stored);
+    if (!storageResult.ok) throw new Error(storageResult.error || "No se pudieron guardar los datos de forma segura.");
+  }
   categoryCache.clear();
   itemCache.clear();
   fallbackCatalogCache.clear();
@@ -461,7 +470,7 @@ async function connectDirectM3u(centralUrl = "", centralCatalog = false) {
     if (!items.length) throw new Error("La lista no contiene canales o elementos reproducibles.");
     const credentials = { server: stablePlaylistId(parsed.toString()), username: "", password: "", playlistUrl: parsed.toString(), centralCatalog };
     state.credentials = { ...credentials, m3uMode: true, m3uItems: items };
-    openConnectedCatalog(null, credentials);
+    openConnectedCatalog(null, credentials, !centralCatalog);
   } catch (error) {
     state.credentials = null;
     throw error;
@@ -478,10 +487,26 @@ async function switchToM3uMode() {
   account.m3uItems = items;
   account.playlistUrl = m3uUrl;
   categoryCache.clear(); itemCache.clear(); fallbackCatalogCache.clear(); seriesCache.clear(); guideCache.clear();
-  try { bridge()?.saveCredentials(account.server, account.username, account.password, m3uUrl, shouldPersistSession()); }
+  try { if (!account.centralCatalog) bridge()?.saveCredentials(account.server, account.username, account.password, m3uUrl, shouldPersistSession()); }
   catch { /* El catálogo sigue disponible aunque no se pueda recordar la cuenta. */ }
   updateAccountSummary(null);
   return true;
+}
+
+async function connectCentralXtream(source) {
+  const server = String(source.server || "").trim().replace(/\/+$/, "");
+  const username = String(source.username || "").trim();
+  const password = String(source.password || "");
+  if (!/^https?:\/\/[^/]+(?::\d+)?(?:\/[^?#]*)?$/i.test(server) || !username || !password) throw new Error("El catálogo central Xtream no tiene una configuración válida.");
+  setStatus("login-status", "Conectando con el catálogo YOS…");
+  state.credentials = { server, username, password, playlistUrl: "", centralCatalog: true };
+  try {
+    const auth = await callApi();
+    const info = auth?.user_info;
+    if (!info || String(info.auth) !== "1") throw new Error("El proveedor no confirmó el catálogo central.");
+    if (info.status && !/^active$/i.test(String(info.status))) throw new Error("El catálogo central no está activo.");
+    openConnectedCatalog(info, state.credentials, false);
+  } catch (error) { state.credentials = null; throw error; }
 }
 
 function cancelPendingApiRequests() {
@@ -1941,6 +1966,9 @@ document.addEventListener("visibilitychange", () => {
 });
 setInterval(() => { if (membershipReady) validateMembershipSession(); }, 10 * 60 * 1000);
 configurePersistentSessionOption();
+// La autorización YOS solo vive mientras la aplicación está abierta.
+clearMembershipSession();
+restoreRememberedMembershipUsername();
 loadCentralControl().finally(() => validateMembershipSession()).finally(() => {
   try {
     if (bridge()?.isTelevision?.() && !$("membership-view").hidden) $("membership-username").focus({ preventScroll: true });

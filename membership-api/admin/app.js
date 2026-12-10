@@ -71,8 +71,11 @@ async function resolveChangeRequest(id, action) {
 }
 async function refresh() {
   message("Cargando cuentas y actividad…");
-  const [userData, eventData, changeData, overviewData] = await Promise.all([api("/v1/admin/users"), api("/v1/admin/events?limit=100"), api("/v1/admin/change-requests?status=pending"), api("/v1/admin/overview")]);
-  users = userData.users; renderUsers(); renderEvents(eventData.events); renderChangeRequests(changeData.requests || []); renderOverview(overviewData); message("Conectado. Las contraseñas nunca se muestran.", "ok");
+  const [userData, eventData, changeData, overviewData] = await Promise.all([api("/v1/admin/users"), api("/v1/admin/events?limit=100"), api("/v1/admin/change-requests?status=pending"), api("/v1/admin/overview").catch(() => null)]);
+  users = userData.users; renderUsers(); renderEvents(eventData.events); renderChangeRequests(changeData.requests || []);
+  if (overviewData) renderOverview(overviewData);
+  else $("connected-apps").textContent = "El resumen se activará al actualizar la función YOS Membership.";
+  message("Conectado. Las contraseñas nunca se muestran.", "ok");
 }
 function editUser(user) {
   const form = $("edit-form"); form.elements.id.value = user.id; form.elements.username.value = user.username || (user.email || "").split("@")[0];

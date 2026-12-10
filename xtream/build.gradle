@@ -18,8 +18,8 @@ android {
         applicationId 'com.yos.streaming.xtream'
         minSdk 23
         targetSdk 35
-        versionCode 43
-        versionName '2.38'
+        versionCode 44
+        versionName '2.39'
     }
 
     compileOptions {

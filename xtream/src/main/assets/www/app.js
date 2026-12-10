@@ -101,6 +101,7 @@ async function loadCentralControl() {
 }
 function showMembershipLogin() {
   membershipReady = false;
+  document.querySelectorAll("video,audio").forEach(media => { try { media.pause(); media.removeAttribute("src"); media.load(); } catch { /* El reproductor puede ser nativo. */ } });
   $("catalog-view").hidden = true;
   $("login-view").hidden = true;
   $("membership-view").hidden = false;
@@ -109,7 +110,6 @@ async function enterProviderSetup() {
   if (centralAccessBlocked) return;
   membershipReady = true;
   $("membership-view").hidden = true;
-  $("login-view").hidden = false;
   const session = membershipSession();
   const account = session?.account;
   if (account?.expiresAt) {
@@ -117,6 +117,15 @@ async function enterProviderSetup() {
     setStatus("login-status", "Acceso YOS activo · vence " + expiry + ". Configura tu proveedor.", "ok");
   }
   showExpiryNotice(account);
+  try {
+    const data = await membershipApi(`/v1/catalog?app=${encodeURIComponent(yosAppId)}`, { headers: { authorization: "Bearer " + session.token } });
+    if (data.m3uUrl) {
+      $("login-view").hidden = true;
+      await connectDirectM3u(data.m3uUrl, true);
+      return;
+    }
+  } catch { /* Sin catálogo central: se conserva el inicio de proveedor manual. */ }
+  $("login-view").hidden = false;
   restoreSavedSession();
 }
 async function validateMembershipSession() {
@@ -132,7 +141,8 @@ async function validateMembershipSession() {
     const data = await membershipApi("/v1/me", { headers: { authorization: "Bearer " + saved.token } });
     if (!data.account?.accessAllowed) throw new Error("Tu suscripción no está activa.");
     saveMembershipSession({ token: saved.token, account: data.account });
-    await enterProviderSetup();
+    if (membershipReady) showExpiryNotice(data.account);
+    else await enterProviderSetup();
     return true;
   } catch (error) {
     clearMembershipSession(); showMembershipLogin();
@@ -424,18 +434,18 @@ function openConnectedCatalog(info, credentials) {
   showHome();
 }
 
-async function connectDirectM3u() {
-  const rawUrl = $("m3u-url").value.trim();
+async function connectDirectM3u(centralUrl = "", centralCatalog = false) {
+  const rawUrl = centralUrl || $("m3u-url").value.trim();
   let parsed;
   try { parsed = new URL(rawUrl); } catch { throw new Error("Pega un enlace M3U válido que empiece por http:// o https://."); }
   if (!["http:", "https:"].includes(parsed.protocol) || !parsed.hostname) throw new Error("El enlace debe usar http:// o https://.");
   const button = $("login-button");
   button.disabled = true;
-  setStatus("login-status", "Descargando y organizando la lista M3U…");
+  setStatus("login-status", centralCatalog ? "Cargando el catálogo YOS…" : "Descargando y organizando la lista M3U…");
   try {
     const items = await loadM3uUrl(parsed.toString());
     if (!items.length) throw new Error("La lista no contiene canales o elementos reproducibles.");
-    const credentials = { server: stablePlaylistId(parsed.toString()), username: "", password: "", playlistUrl: parsed.toString() };
+    const credentials = { server: stablePlaylistId(parsed.toString()), username: "", password: "", playlistUrl: parsed.toString(), centralCatalog };
     state.credentials = { ...credentials, m3uMode: true, m3uItems: items };
     openConnectedCatalog(null, credentials);
   } catch (error) {

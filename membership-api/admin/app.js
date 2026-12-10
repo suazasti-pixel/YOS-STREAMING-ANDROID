@@ -57,6 +57,8 @@ function fillUpdateConfig(config) {
   form.elements.announcement.value = config.announcement || "";
   form.elements.maintenanceEnabled.value = String(Boolean(config.maintenance_enabled));
   form.elements.maintenanceMessage.value = config.maintenance_message || "";
+  form.elements.sharedCatalogEnabled.value = String(Boolean(config.shared_catalog_enabled));
+  form.elements.sharedM3uUrl.value = config.shared_m3u_url || "";
 }
 async function loadUpdateConfig() {
   try { const data = await api("/v1/admin/apps"); const app = (data.apps || []).find(item => item.app_id === $("update-config-form").elements.appId.value) || data.apps?.[0]; fillUpdateConfig(app); setUpdateStatus("Configuración central cargada.", "ok"); }
@@ -127,7 +129,7 @@ $("edit-form").addEventListener("submit", async event => {
 $("update-config-form").addEventListener("submit", async event => {
   event.preventDefault(); const values = Object.fromEntries(new FormData(event.currentTarget));
   const appId = String(values.appId || ""); delete values.appId;
-  values.currentVersionCode = Number(values.currentVersionCode); values.minimumVersionCode = Number(values.minimumVersionCode); values.maintenanceEnabled = values.maintenanceEnabled === "true";
+  values.currentVersionCode = Number(values.currentVersionCode); values.minimumVersionCode = Number(values.minimumVersionCode); values.maintenanceEnabled = values.maintenanceEnabled === "true"; values.sharedCatalogEnabled = values.sharedCatalogEnabled === "true";
   try { await api(`/v1/admin/apps/${encodeURIComponent(appId)}`, { method: "PUT", body: JSON.stringify(values) }); setUpdateStatus("Configuración publicada. Las apps la recibirán al abrirse.", "ok"); }
   catch (error) { setUpdateStatus(error.message, "error"); }
 });

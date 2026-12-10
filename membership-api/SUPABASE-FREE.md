@@ -18,8 +18,9 @@ La función solo usa la `service role key` dentro de Supabase. Las tablas tienen
 
 ## Centro de actualizaciones YOS
 
-Ejecuta también `supabase/migrations/20261210000100_yos_central_updates.sql` en
-**SQL Editor**. Después vuelve a desplegar la función `yos-membership` con el
+Ejecuta también `supabase/migrations/20261210000100_yos_central_updates.sql` y
+`supabase/migrations/20261210000200_yos_shared_catalog.sql` en **SQL Editor**.
+Después vuelve a desplegar la función `yos-membership` con el
 contenido actualizado de `supabase/functions/yos-membership/index.ts`.
 
 Desde el panel local de administración podrás publicar versión disponible,
@@ -27,6 +28,15 @@ versión mínima obligatoria, enlace HTTPS de descarga, novedades, avisos
 discretos y modo mantenimiento. Los avisos y la configuración remota se
 actualizan sin reinstalar; una APK/IPK nueva requiere que el usuario confirme
 la instalación y conserve el mismo identificador y firma.
+
+## Catálogo M3U central
+
+En **Centro de actualizaciones YOS**, activa `Catálogo M3U central` e ingresa
+la URL de tu fuente autorizada. La URL se entrega únicamente después de que el
+usuario inicie sesión con una membresía vigente; la app ya no mostrará el
+segundo formulario de proveedor. No publiques la URL en el código ni en un
+mensaje. Para impedir por completo que una URL compartida sea reutilizada
+fuera de la app se requiere un proxy propio con enlaces temporales.
 
 ## Límite de la modalidad Free
 

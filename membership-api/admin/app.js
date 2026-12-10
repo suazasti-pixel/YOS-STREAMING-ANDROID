@@ -4,7 +4,12 @@ let base = "";
 let adminKey = "";
 let users = [];
 const date = value => value ? new Intl.DateTimeFormat("es-CO", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value)) : "Pendiente de activación";
-function message(text, kind = "") { $("status").textContent = text; $("status").className = kind; }
+function message(text, kind = "") {
+  for (const id of ["status", "dashboard-status"]) {
+    const element = $(id); if (!element) continue;
+    element.textContent = text; element.className = kind;
+  }
+}
 async function api(path, options = {}) {
   const response = await fetch(base + path, { ...options, cache: "no-store", headers: { "content-type": "application/json", "x-yos-admin-key": adminKey, ...(options.headers || {}) } });
   const result = await response.json().catch(() => ({}));

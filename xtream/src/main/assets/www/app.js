@@ -41,6 +41,7 @@ const yosAppId = String(window.YOS_APP_ID || "yos-xtream-android");
 const yosAppVersionCode = Number(window.YOS_APP_VERSION_CODE || 0);
 let membershipReady = false;
 let centralAccessBlocked = false;
+let membershipExpiryTimer = 0;
 
 function membershipConfigured() { return /^https:\/\//i.test(membershipApiBase); }
 function membershipSession() {
@@ -84,6 +85,18 @@ function showExpiryNotice(account) {
   const expiry = account?.expiresAt ? new Date(account.expiresAt).toLocaleDateString() : "pronto";
   showCentralNotice("Suscripción YOS", days === 0 ? "Tu suscripción vence hoy. Renueva para no perder el acceso." : `Tu suscripción vence en ${days} día${days === 1 ? "" : "s"} (${expiry}).`, "", false);
 }
+function scheduleMembershipExpiry(account) {
+  clearTimeout(membershipExpiryTimer);
+  const expiresAt = Date.parse(account?.expiresAt || "");
+  if (!Number.isFinite(expiresAt)) return;
+  const lock = () => {
+    const remaining = expiresAt - Date.now();
+    if (remaining > 0) { membershipExpiryTimer = setTimeout(lock, Math.min(remaining, 2_147_000_000)); return; }
+    clearMembershipSession(); showMembershipLogin();
+    showMembershipStatus("Tu suscripción terminó. Contacta al administrador YOS para renovarla.", "error");
+  };
+  membershipExpiryTimer = setTimeout(lock, Math.min(Math.max(0, expiresAt - Date.now()), 2_147_000_000));
+}
 async function loadCentralControl() {
   if (!membershipConfigured()) return;
   try {
@@ -117,6 +130,7 @@ async function enterProviderSetup() {
     setStatus("login-status", "Acceso YOS activo · vence " + expiry + ". Configura tu proveedor.", "ok");
   }
   showExpiryNotice(account);
+  scheduleMembershipExpiry(account);
   try {
     const data = await membershipApi(`/v1/catalog?app=${encodeURIComponent(yosAppId)}`, { headers: { authorization: "Bearer " + session.token } });
     if (data.m3uUrl) {
@@ -141,7 +155,7 @@ async function validateMembershipSession() {
     const data = await membershipApi("/v1/me", { headers: { authorization: "Bearer " + saved.token } });
     if (!data.account?.accessAllowed) throw new Error("Tu suscripción no está activa.");
     saveMembershipSession({ token: saved.token, account: data.account });
-    if (membershipReady) showExpiryNotice(data.account);
+    if (membershipReady) { showExpiryNotice(data.account); scheduleMembershipExpiry(data.account); }
     else await enterProviderSetup();
     return true;
   } catch (error) {

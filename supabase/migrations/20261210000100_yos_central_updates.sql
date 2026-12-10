@@ -18,7 +18,7 @@ create table if not exists public.yos_app_configs (
 insert into public.yos_app_configs (
   app_id, platform, current_version_code, current_version_name, minimum_version_code, update_mode, release_notes
 ) values (
-  'yos-xtream-android', 'android', 44, '2.39', 0, 'none', 'Catálogo M3U central: un solo ingreso con YOS Membership.'
+  'yos-xtream-android', 'android', 45, '2.40', 0, 'none', 'Catálogo M3U central y corte de reproducción al vencer la membresía.'
 ) on conflict (app_id) do nothing;
 
 alter table public.yos_app_configs enable row level security;

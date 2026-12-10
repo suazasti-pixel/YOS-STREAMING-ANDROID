@@ -36,7 +36,7 @@ jobs:
       - name: Guardar APK Xtream para descargar
         uses: actions/upload-artifact@v4
         with:
-          name: YOS-2.39-XTREAM-CATALOG-CENTRAL-ANDROID-APK
+          name: YOS-2.40-XTREAM-CATALOG-CENTRAL-ANDROID-APK
           path: xtream/build/outputs/apk/debug/xtream-debug.apk
           if-no-files-found: error
 

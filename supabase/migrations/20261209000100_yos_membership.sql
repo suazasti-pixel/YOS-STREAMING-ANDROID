@@ -72,3 +72,11 @@ alter table public.yos_sessions enable row level security;
 alter table public.yos_renewal_requests enable row level security;
 alter table public.yos_change_requests enable row level security;
 alter table public.yos_access_events enable row level security;
+
+-- Las tablas siguen cerradas al navegador mediante RLS. Solo la función de
+-- servidor usa el rol service_role para administrar cuentas y sesiones.
+grant usage on schema public to service_role;
+grant all privileges on all tables in schema public to service_role;
+grant usage, select on all sequences in schema public to service_role;
+alter default privileges in schema public grant all privileges on tables to service_role;
+alter default privileges in schema public grant usage, select on sequences to service_role;

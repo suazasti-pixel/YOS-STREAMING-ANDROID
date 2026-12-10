@@ -6,6 +6,7 @@
   <meta name="robots" content="noindex,nofollow">
   <title>Administración · YOS Membership</title>
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="enhancements.css">
 </head>
 <body>
   <main class="shell">
@@ -23,11 +24,19 @@
         <form id="create-form" class="form-grid">
           <label>Usuario<input name="username" required minlength="3" maxlength="40" autocomplete="off"></label>
           <label>Correo (opcional)<input name="email" type="email" autocomplete="off"></label>
-          <label>Contraseña inicial<input name="password" type="password" required minlength="12" autocomplete="new-password"></label>
+          <label>Contraseña inicial<input name="password" type="password" required minlength="6" maxlength="12" autocomplete="new-password"><small>De 6 a 12 caracteres.</small></label>
           <label>Días de suscripción<input name="days" type="number" min="1" max="366" value="30" required></label>
           <label>Plan<input name="plan" value="YOS Streaming" maxlength="80"></label>
           <button>CREAR CUENTA</button>
         </form>
+      </section>
+      <section class="stats-grid" aria-label="Resumen de membresías">
+        <article class="stat"><span>CUENTAS</span><strong id="stat-total">—</strong></article>
+        <article class="stat"><span>ACTIVAS</span><strong id="stat-active">—</strong></article>
+        <article class="stat"><span>INGRESARON HOY</span><strong id="stat-today">—</strong></article>
+        <article class="stat"><span>SESIONES ABIERTAS</span><strong id="stat-sessions">—</strong></article>
+        <article class="stat warn"><span>VENCEN EN 7 DÍAS</span><strong id="stat-expiring">—</strong></article>
+        <article class="stat bad"><span>VENCIDAS</span><strong id="stat-expired">—</strong></article>
       </section>
       <section class="panel">
         <div class="section-title"><h2>Cuentas</h2><button class="secondary" id="reload">ACTUALIZAR</button></div>
@@ -39,7 +48,7 @@
           <input name="id" type="hidden">
           <label>Usuario<input name="username" required minlength="3" maxlength="40"></label>
           <label>Correo<input name="email" type="email"></label>
-          <label>Nueva contraseña (opcional)<input name="password" type="password" minlength="12" autocomplete="new-password"></label>
+          <label>Nueva contraseña (opcional)<input name="password" type="password" minlength="6" maxlength="12" autocomplete="new-password"><small>De 6 a 12 caracteres.</small></label>
           <label>Estado<select name="status"><option value="active">Activa</option><option value="suspended">Suspendida</option></select></label>
           <label>Extender días (opcional)<input name="days" type="number" min="1" max="366" placeholder="No cambiar"></label>
           <label>Fijar vencimiento (opcional)<input name="expiresAt" type="datetime-local"></label>
@@ -53,7 +62,8 @@
       </section>
       <section class="panel">
         <div class="section-title"><h2>Actividad reciente</h2><button class="secondary" id="reload-events">ACTUALIZAR</button></div>
-        <div class="table-wrap"><table><thead><tr><th>Fecha</th><th>Usuario</th><th>Evento</th><th>Dispositivo</th><th>IP</th></tr></thead><tbody id="events"></tbody></table></div>
+        <p class="muted" id="connected-apps">Aplicaciones conectadas: aún sin datos.</p>
+        <div class="table-wrap"><table><thead><tr><th>Fecha</th><th>Usuario</th><th>Evento</th><th>Aplicación</th><th>Dispositivo</th></tr></thead><tbody id="events"></tbody></table></div>
       </section>
       <button class="secondary" id="disconnect">DESCONECTAR</button>
     </div>

@@ -32,7 +32,16 @@ function renderUsers() {
 }
 function renderEvents(events) {
   const tbody = $("events"); tbody.replaceChildren();
-  for (const event of events) { const row = tbody.insertRow(); cell(row, date(event.created_at)); cell(row, event.identifier); cell(row, event.event); cell(row, event.device_id || "—"); cell(row, event.ip_address || "—"); }
+  for (const event of events) { const row = tbody.insertRow(); cell(row, date(event.created_at)); cell(row, event.identifier); cell(row, event.event); cell(row, event.details?.app || "Aplicación YOS"); cell(row, event.details?.device || event.device_id || "—"); }
+}
+function renderOverview(data) {
+  $("stat-total").textContent = String(data.totalUsers ?? 0);
+  $("stat-active").textContent = String(data.activeUsers ?? 0);
+  $("stat-today").textContent = String(data.activeToday ?? 0);
+  $("stat-sessions").textContent = String(data.activeSessions ?? 0);
+  $("stat-expiring").textContent = String(data.expiringSoon ?? 0);
+  $("stat-expired").textContent = String(data.expired ?? 0);
+  $("connected-apps").textContent = "Aplicaciones conectadas: " + ((data.connectedApps || []).join(", ") || "aún sin accesos registrados.");
 }
 function renderChangeRequests(requests) {
   const tbody = $("change-requests"); tbody.replaceChildren();
@@ -62,8 +71,8 @@ async function resolveChangeRequest(id, action) {
 }
 async function refresh() {
   message("Cargando cuentas y actividad…");
-  const [userData, eventData, changeData] = await Promise.all([api("/v1/admin/users"), api("/v1/admin/events?limit=100"), api("/v1/admin/change-requests?status=pending")]);
-  users = userData.users; renderUsers(); renderEvents(eventData.events); renderChangeRequests(changeData.requests || []); message("Conectado. Las contraseñas nunca se muestran.", "ok");
+  const [userData, eventData, changeData, overviewData] = await Promise.all([api("/v1/admin/users"), api("/v1/admin/events?limit=100"), api("/v1/admin/change-requests?status=pending"), api("/v1/admin/overview")]);
+  users = userData.users; renderUsers(); renderEvents(eventData.events); renderChangeRequests(changeData.requests || []); renderOverview(overviewData); message("Conectado. Las contraseñas nunca se muestran.", "ok");
 }
 function editUser(user) {
   const form = $("edit-form"); form.elements.id.value = user.id; form.elements.username.value = user.username || (user.email || "").split("@")[0];

@@ -65,7 +65,7 @@ function clearMembershipSession() {
   } catch { /* Almacenamiento no disponible. */ }
 }
 async function membershipApi(path, options = {}) {
-  const response = await fetch(membershipApiBase + path, { cache: "no-store", ...options, headers: { "content-type": "application/json", ...(options.headers || {}) } });
+  const response = await fetch(membershipApiBase + path, { cache: "no-store", ...options, headers: { "content-type": "application/json", "x-yos-app": "YOS Xtream Android", ...(options.headers || {}) } });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.error || "No se pudo contactar el acceso YOS.");
   return data;

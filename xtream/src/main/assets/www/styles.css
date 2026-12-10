@@ -156,6 +156,7 @@ body.tv-remote .parental-dialog{width:min(700px,82vw);padding:30px}body.tv-remot
 
 /* Acceso YOS previo al formulario de proveedor. */
 .membership-card{max-width:470px}.membership-card .text-button{display:block;margin:14px auto 0;text-align:center}
+.yos-central-notice{position:sticky;z-index:40;top:8px;display:flex;align-items:center;gap:10px;width:min(900px,calc(100% - 28px));margin:12px auto -4px;padding:10px 14px;border:1px solid #a07c28;border-radius:12px;background:#2a2111;color:#ffe3a1;box-shadow:0 8px 24px #0006}.yos-central-notice strong{white-space:nowrap}.yos-central-notice .text-button{margin-left:auto;color:#fff0bd;white-space:nowrap}.yos-central-notice.required{border-color:#ef3567;background:#35131d;color:#ffd3df}
 body.tv-remote .membership-card{max-width:680px;padding:40px}body.tv-remote .membership-card h1{font-size:42px}body.tv-remote .membership-card .intro{font-size:20px}body.tv-remote .membership-card label{font-size:18px}body.tv-remote .membership-card input,body.tv-remote .membership-card .button{min-height:64px;font-size:18px}
 @media(max-width:650px){.membership-card .text-button{font-size:12px}.membership-card{padding:20px 18px}}
 

@@ -37,7 +37,10 @@ const YOS_THEME_KEY = "yos-xtream-theme-v1";
 const YOS_DENSITY_KEY = "yos-xtream-density-v1";
 const YOS_MEMBERSHIP_SESSION_KEY = "yos-membership-session-v1";
 const membershipApiBase = String(window.YOS_MEMBERSHIP_API_BASE || "").trim().replace(/\/+$/, "");
+const yosAppId = String(window.YOS_APP_ID || "yos-xtream-android");
+const yosAppVersionCode = Number(window.YOS_APP_VERSION_CODE || 0);
 let membershipReady = false;
+let centralAccessBlocked = false;
 
 function membershipConfigured() { return /^https:\/\//i.test(membershipApiBase); }
 function membershipSession() {
@@ -71,6 +74,31 @@ async function membershipApi(path, options = {}) {
   return data;
 }
 function showMembershipStatus(text, kind = "") { setStatus("membership-status", text, kind); }
+function showCentralNotice(title, text, actionUrl = "", required = false) {
+  const box = $("yos-central-notice"); if (!text) { box.hidden = true; return; }
+  $("yos-central-title").textContent = title; $("yos-central-message").textContent = text; box.classList.toggle("required", required); box.hidden = false;
+  const action = $("yos-central-action"); action.hidden = !actionUrl; action.href = actionUrl || "#";
+}
+function showExpiryNotice(account) {
+  const days = Number(account?.daysRemaining); if (!Number.isFinite(days) || days < 0 || days > 7) return;
+  const expiry = account?.expiresAt ? new Date(account.expiresAt).toLocaleDateString() : "pronto";
+  showCentralNotice("Suscripción YOS", days === 0 ? "Tu suscripción vence hoy. Renueva para no perder el acceso." : `Tu suscripción vence en ${days} día${days === 1 ? "" : "s"} (${expiry}).`, "", false);
+}
+async function loadCentralControl() {
+  if (!membershipConfigured()) return;
+  try {
+    const data = await membershipApi(`/v1/app-config?app=${encodeURIComponent(yosAppId)}`);
+    const config = data.config || {}; const minimum = Number(config.minimum_version_code || 0);
+    const forceUpdate = config.update_mode === "required" && yosAppVersionCode < minimum;
+    centralAccessBlocked = Boolean(config.maintenance_enabled || forceUpdate);
+    if (centralAccessBlocked) {
+      membershipReady = false; $("catalog-view").hidden = true; $("login-view").hidden = true; $("membership-view").hidden = false;
+      const text = config.maintenance_enabled ? (config.maintenance_message || "YOS está en mantenimiento. Vuelve a intentarlo más tarde.") : `Esta versión debe actualizarse para continuar. ${config.release_notes || ""}`;
+      showCentralNotice(config.maintenance_enabled ? "Mantenimiento YOS" : "Actualización requerida", text, config.download_url || "", true);
+    } else if (config.announcement) showCentralNotice("Aviso YOS", config.announcement, config.download_url || "", false);
+    else if (config.update_mode === "optional" && yosAppVersionCode < Number(config.current_version_code || 0)) showCentralNotice("Nueva versión disponible", config.release_notes || "Actualiza YOS para recibir las últimas mejoras.", config.download_url || "", false);
+  } catch { /* La app conserva el acceso si el servicio de control no responde. */ }
+}
 function showMembershipLogin() {
   membershipReady = false;
   $("catalog-view").hidden = true;
@@ -78,6 +106,7 @@ function showMembershipLogin() {
   $("membership-view").hidden = false;
 }
 async function enterProviderSetup() {
+  if (centralAccessBlocked) return;
   membershipReady = true;
   $("membership-view").hidden = true;
   $("login-view").hidden = false;
@@ -87,9 +116,11 @@ async function enterProviderSetup() {
     const expiry = new Date(account.expiresAt).toLocaleDateString(undefined, { day: "2-digit", month: "2-digit", year: "numeric" });
     setStatus("login-status", "Acceso YOS activo · vence " + expiry + ". Configura tu proveedor.", "ok");
   }
+  showExpiryNotice(account);
   restoreSavedSession();
 }
 async function validateMembershipSession() {
+  if (centralAccessBlocked) { showMembershipLogin(); return false; }
   const saved = membershipSession();
   if (!membershipConfigured()) {
     showMembershipLogin();
@@ -112,6 +143,7 @@ async function validateMembershipSession() {
 
 $("membership-form").addEventListener("submit", async event => {
   event.preventDefault();
+  if (centralAccessBlocked) return showMembershipStatus("Actualiza YOS o espera a que termine el mantenimiento para continuar.", "error");
   if (!membershipConfigured()) {
     showMembershipStatus("El acceso YOS aún no está activado en esta versión. Configura primero la API HTTPS de Membership.", "error");
     return;
@@ -1878,13 +1910,14 @@ function restoreSavedSession() {
   return true;
 }
 
-window.yosResumeSession = () => membershipReady && restoreSavedSession();
-window.addEventListener("online", () => membershipReady && restoreSavedSession());
+window.yosResumeSession = () => membershipReady && validateMembershipSession();
+window.addEventListener("online", () => membershipReady && validateMembershipSession());
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible" && membershipReady) restoreSavedSession();
+  if (document.visibilityState === "visible" && membershipReady) validateMembershipSession();
 });
+setInterval(() => { if (membershipReady) validateMembershipSession(); }, 10 * 60 * 1000);
 configurePersistentSessionOption();
-validateMembershipSession().finally(() => {
+loadCentralControl().finally(() => validateMembershipSession()).finally(() => {
   try {
     if (bridge()?.isTelevision?.() && !$("membership-view").hidden) $("membership-username").focus({ preventScroll: true });
   } catch { /* La aplicación también funciona sin bridge nativo. */ }

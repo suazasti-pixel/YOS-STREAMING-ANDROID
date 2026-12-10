@@ -16,6 +16,18 @@ El panel existente `membership-api/admin/` se conserva como panel local estátic
 
 La función solo usa la `service role key` dentro de Supabase. Las tablas tienen RLS activado y no exponen contraseñas ni sesiones desde la API pública de Supabase.
 
+## Centro de actualizaciones YOS
+
+Ejecuta también `supabase/migrations/20261210000100_yos_central_updates.sql` en
+**SQL Editor**. Después vuelve a desplegar la función `yos-membership` con el
+contenido actualizado de `supabase/functions/yos-membership/index.ts`.
+
+Desde el panel local de administración podrás publicar versión disponible,
+versión mínima obligatoria, enlace HTTPS de descarga, novedades, avisos
+discretos y modo mantenimiento. Los avisos y la configuración remota se
+actualizan sin reinstalar; una APK/IPK nueva requiere que el usuario confirme
+la instalación y conserve el mismo identificador y firma.
+
 ## Límite de la modalidad Free
 
 Es adecuada para pruebas: si el proyecto queda inactivo durante una semana, Supabase puede pausarlo. Al volver a usarlo hay que reactivarlo desde el panel. Antes de vender suscripciones o depender de él todos los días, conviene pasar a un plan de producción o un proveedor propio.

@@ -43,6 +43,25 @@ function renderOverview(data) {
   $("stat-expired").textContent = String(data.expired ?? 0);
   $("connected-apps").textContent = "Aplicaciones conectadas: " + ((data.connectedApps || []).join(", ") || "aún sin accesos registrados.");
 }
+function setUpdateStatus(text, kind = "") { const element = $("updates-status"); element.textContent = text; element.className = kind || "muted"; }
+function fillUpdateConfig(config) {
+  const form = $("update-config-form"); if (!config) return;
+  form.elements.appId.value = config.app_id || "yos-xtream-android";
+  form.elements.platform.value = config.platform || "android";
+  form.elements.currentVersionCode.value = config.current_version_code ?? 0;
+  form.elements.currentVersionName.value = config.current_version_name || "";
+  form.elements.minimumVersionCode.value = config.minimum_version_code ?? 0;
+  form.elements.updateMode.value = config.update_mode || "none";
+  form.elements.downloadUrl.value = config.download_url || "";
+  form.elements.releaseNotes.value = config.release_notes || "";
+  form.elements.announcement.value = config.announcement || "";
+  form.elements.maintenanceEnabled.value = String(Boolean(config.maintenance_enabled));
+  form.elements.maintenanceMessage.value = config.maintenance_message || "";
+}
+async function loadUpdateConfig() {
+  try { const data = await api("/v1/admin/apps"); const app = (data.apps || []).find(item => item.app_id === $("update-config-form").elements.appId.value) || data.apps?.[0]; fillUpdateConfig(app); setUpdateStatus("Configuración central cargada.", "ok"); }
+  catch { setUpdateStatus("Actualiza la función YOS Membership para activar el Centro de actualizaciones.", "muted"); }
+}
 function renderChangeRequests(requests) {
   const tbody = $("change-requests"); tbody.replaceChildren();
   if (!requests.length) { const row = tbody.insertRow(); const empty = cell(row, "No hay solicitudes pendientes."); empty.colSpan = 5; return; }
@@ -75,6 +94,7 @@ async function refresh() {
   users = userData.users; renderUsers(); renderEvents(eventData.events); renderChangeRequests(changeData.requests || []);
   if (overviewData) renderOverview(overviewData);
   else $("connected-apps").textContent = "El resumen se activará al actualizar la función YOS Membership.";
+  await loadUpdateConfig();
   message("Conectado. Las contraseñas nunca se muestran.", "ok");
 }
 function editUser(user) {
@@ -104,9 +124,17 @@ $("edit-form").addEventListener("submit", async event => {
   try { await api(`/v1/admin/users/${id}`, { method: "PATCH", body: JSON.stringify(values) }); $("edit-panel").hidden = true; await refresh(); }
   catch (error) { message(error.message, "error"); }
 });
+$("update-config-form").addEventListener("submit", async event => {
+  event.preventDefault(); const values = Object.fromEntries(new FormData(event.currentTarget));
+  const appId = String(values.appId || ""); delete values.appId;
+  values.currentVersionCode = Number(values.currentVersionCode); values.minimumVersionCode = Number(values.minimumVersionCode); values.maintenanceEnabled = values.maintenanceEnabled === "true";
+  try { await api(`/v1/admin/apps/${encodeURIComponent(appId)}`, { method: "PUT", body: JSON.stringify(values) }); setUpdateStatus("Configuración publicada. Las apps la recibirán al abrirse.", "ok"); }
+  catch (error) { setUpdateStatus(error.message, "error"); }
+});
 $("reload").addEventListener("click", () => refresh().catch(error => message(error.message, "error")));
 $("reload-events").addEventListener("click", () => refresh().catch(error => message(error.message, "error")));
 $("reload-change-requests").addEventListener("click", () => loadChangeRequests().catch(error => message(error.message, "error")));
+$("reload-updates").addEventListener("click", () => loadUpdateConfig());
 $("cancel-edit").addEventListener("click", () => { $("edit-panel").hidden = true; });
 $("disconnect").addEventListener("click", () => { adminKey = ""; sessionStorage.clear(); location.reload(); });
 // El panel puede abrirse directamente desde Windows. En ese caso no tiene un

@@ -3,6 +3,7 @@ const $ = id => document.getElementById(id);
 let base = "";
 let adminKey = "";
 let users = [];
+let latestOverview = null;
 const date = value => value ? new Intl.DateTimeFormat("es-CO", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value)) : "Pendiente de activación";
 function message(text, kind = "") {
   for (const id of ["status", "dashboard-status"]) {
@@ -35,13 +36,42 @@ function renderEvents(events) {
   for (const event of events) { const row = tbody.insertRow(); cell(row, date(event.created_at)); cell(row, event.identifier); cell(row, event.event); cell(row, event.details?.app || "Aplicación YOS"); cell(row, event.details?.device || event.device_id || "—"); }
 }
 function renderOverview(data) {
+  latestOverview = data;
   $("stat-total").textContent = String(data.totalUsers ?? 0);
   $("stat-active").textContent = String(data.activeUsers ?? 0);
   $("stat-today").textContent = String(data.activeToday ?? 0);
   $("stat-sessions").textContent = String(data.activeSessions ?? 0);
   $("stat-expiring").textContent = String(data.expiringSoon ?? 0);
   $("stat-expired").textContent = String(data.expired ?? 0);
+  $("stat-logins-24h").textContent = String(data.loginsLast24Hours ?? 0);
+  $("stat-catalog-24h").textContent = String(data.catalogAccessLast24Hours ?? 0);
   $("connected-apps").textContent = "Aplicaciones conectadas: " + ((data.connectedApps || []).join(", ") || "aún sin accesos registrados.");
+}
+function renderSourceHealth(data) {
+  $("source-health-status").textContent = data.configured ? (data.available ? "Disponible" : "Revisar") : "Sin configurar";
+  $("source-health-days").textContent = Number.isFinite(data.daysRemaining) ? `${data.daysRemaining} días` : "No informado";
+  $("source-health-checked").textContent = new Intl.DateTimeFormat("es-CO", { hour: "2-digit", minute: "2-digit" }).format(new Date());
+  $("source-health-message").textContent = data.message || "Sin información del proveedor.";
+}
+async function loadSourceHealth() {
+  const appId = $("update-config-form").elements.appId.value || "yos-xtream-android";
+  $("source-health-message").textContent = "Comprobando fuente central protegida…";
+  try { const data = await api(`/v1/admin/source-health?app=${encodeURIComponent(appId)}`); renderSourceHealth(data); }
+  catch (error) { $("source-health-status").textContent = "No disponible"; $("source-health-days").textContent = "—"; $("source-health-checked").textContent = "—"; $("source-health-message").textContent = error.message; }
+}
+async function copyOwnerReport() {
+  const report = [
+    "REPORTE PRIVADO YOS",
+    `Generado: ${new Intl.DateTimeFormat("es-CO", { dateStyle: "medium", timeStyle: "short" }).format(new Date())}`,
+    `Cuentas: ${latestOverview?.totalUsers ?? 0} | Activas: ${latestOverview?.activeUsers ?? 0}`,
+    `Ingresos últimas 24 h: ${latestOverview?.loginsLast24Hours ?? 0}`,
+    `Aperturas de catálogo últimas 24 h: ${latestOverview?.catalogAccessLast24Hours ?? 0}`,
+    `Sesiones abiertas: ${latestOverview?.activeSessions ?? 0}`,
+    `Vencen en 7 días: ${latestOverview?.expiringSoon ?? 0} | Vencidas: ${latestOverview?.expired ?? 0}`,
+    `Fuente central: ${$("source-health-status").textContent} | ${$("source-health-days").textContent}`
+  ].join("\n");
+  try { await navigator.clipboard.writeText(report); message("Reporte copiado. Puedes pegarlo donde lo necesites.", "ok"); }
+  catch { window.prompt("Copia este reporte:", report); }
 }
 function setUpdateStatus(text, kind = "") { const element = $("updates-status"); element.textContent = text; element.className = kind || "muted"; }
 function updateSourceFields() {
@@ -53,8 +83,9 @@ function fillUpdateConfig(config) {
   const form = $("update-config-form"); if (!config) return;
   form.elements.appId.value = config.app_id || "yos-xtream-android";
   form.elements.platform.value = config.platform || "android";
-  form.elements.currentVersionCode.value = config.current_version_code ?? 0;
-  form.elements.currentVersionName.value = config.current_version_name || "";
+  const publishedCode = Number(config.current_version_code || 0);
+  form.elements.currentVersionCode.value = Math.max(49, publishedCode);
+  form.elements.currentVersionName.value = publishedCode >= 49 ? (config.current_version_name || "2.44") : "2.44";
   form.elements.minimumVersionCode.value = config.minimum_version_code ?? 0;
   form.elements.updateMode.value = config.update_mode || "none";
   form.elements.downloadUrl.value = config.download_url || "";
@@ -108,6 +139,7 @@ async function refresh() {
   if (overviewData) renderOverview(overviewData);
   else $("connected-apps").textContent = "El resumen se activará al actualizar la función YOS Membership.";
   await loadUpdateConfig();
+  await loadSourceHealth();
   message("Conectado. Las contraseñas nunca se muestran.", "ok");
 }
 function editUser(user) {
@@ -149,6 +181,8 @@ $("reload").addEventListener("click", () => refresh().catch(error => message(err
 $("reload-events").addEventListener("click", () => refresh().catch(error => message(error.message, "error")));
 $("reload-change-requests").addEventListener("click", () => loadChangeRequests().catch(error => message(error.message, "error")));
 $("reload-updates").addEventListener("click", () => loadUpdateConfig());
+$("reload-owner-monitoring").addEventListener("click", () => loadSourceHealth());
+$("copy-owner-report").addEventListener("click", () => copyOwnerReport());
 $("cancel-edit").addEventListener("click", () => { $("edit-panel").hidden = true; });
 $("delete-user").addEventListener("click", async () => {
   const form = $("edit-form");

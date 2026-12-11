@@ -579,12 +579,15 @@ public class MainActivity extends Activity {
     private String requestXtream(String requestId, String server, String username, String password, String action,
                                  String categoryId, String itemId) throws Exception {
         if (!ACTIONS.contains(action)) throw new Exception("Acción API no permitida.");
-        Uri base = Uri.parse(server == null ? "" : server.trim());
+        Uri base = Uri.parse(server == null ? "" : server.trim().replace("\\", ""));
         String scheme = base.getScheme();
         if (!("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme)) ||
             base.getHost() == null || base.getUserInfo() != null || base.getQuery() != null || base.getFragment() != null)
             throw new Exception("Escribe el servidor como http://dominio:puerto o https://dominio:puerto.");
         String path = base.getEncodedPath() == null ? "" : base.getEncodedPath().replaceAll("/+$", "");
+        // A provider address can be the base, player_api.php, or get.php.
+        // Build the API from the base so player_api.php is never appended twice.
+        path = path.replaceFirst("(?i)/(player_api|get)\\.php$", "");
         Uri.Builder builder = base.buildUpon().encodedPath(path + "/player_api.php")
             .appendQueryParameter("username", username).appendQueryParameter("password", password);
         if (action != null && !action.isEmpty()) builder.appendQueryParameter("action", action);

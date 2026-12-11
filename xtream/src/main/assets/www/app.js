@@ -382,9 +382,18 @@ function parseM3uPlaylist(text) {
   });
 }
 
+function normalizeXtreamServer(server) {
+  const url = new URL(String(server || "").trim().replace(/\\/g, ""));
+  if (!["http:", "https:"].includes(url.protocol) || !url.hostname || url.username || url.password || url.search || url.hash) {
+    throw new Error("El servidor Xtream no es válido.");
+  }
+  url.pathname = url.pathname.replace(/\/(?:player_api|get)\.php\/?$/i, "").replace(/\/+$/, "");
+  return url.toString().replace(/\/+$/, "");
+}
+
 function makeM3uUrl(server, username, password, suppliedUrl = "") {
   if (suppliedUrl) return suppliedUrl;
-  const url = new URL(server.replace(/\/+$/, "") + "/get.php");
+  const url = new URL(normalizeXtreamServer(server) + "/get.php");
   url.searchParams.set("username", username);
   url.searchParams.set("password", password);
   url.searchParams.set("type", "m3u_plus");
@@ -517,10 +526,12 @@ async function switchToM3uMode() {
 }
 
 async function connectCentralXtream(source) {
-  const server = String(source.server || "").trim().replace(/\/+$/, "");
+  let server = "";
+  try { server = normalizeXtreamServer(source.server); }
+  catch { throw new Error("El catálogo central Xtream no tiene una configuración válida."); }
   const username = String(source.username || "").trim();
   const password = String(source.password || "");
-  if (!/^https?:\/\/[^/]+(?::\d+)?(?:\/[^?#]*)?$/i.test(server) || !username || !password) throw new Error("El catálogo central Xtream no tiene una configuración válida.");
+  if (!username || !password) throw new Error("El catálogo central Xtream no tiene una configuración válida.");
   setStatus("login-status", "Conectando con el catálogo YOS…");
   state.credentials = { server, username, password, playlistUrl: "", centralCatalog: true };
   try {
@@ -981,16 +992,16 @@ function readConnectionFields() {
   let password = $("password").value;
   let playlistUrl = savedPlaylistUrl;
   try {
-    const parsed = new URL(server);
+    const parsed = new URL(server.replace(/\\/g, ""));
     if (/\/get\.php\/?$/i.test(parsed.pathname)) {
       const linkUsername = parsed.searchParams.get("username");
       const linkPassword = parsed.searchParams.get("password");
       if (!linkUsername || !linkPassword) {
         throw new Error("El enlace get.php debe incluir username y password.");
       }
-      const basePath = parsed.pathname.replace(/\/get\.php\/?$/i, "").replace(/\/+$/, "");
+      const basePath = parsed.pathname.replace(/\/(?:get|player_api)\.php\/?$/i, "").replace(/\/+$/, "");
       playlistUrl = parsed.toString();
-      server = parsed.origin + basePath;
+      server = normalizeXtreamServer(parsed.origin + basePath);
       username = linkUsername;
       password = linkPassword;
       $("server").value = server;
@@ -1001,6 +1012,7 @@ function readConnectionFields() {
   } catch (error) {
     if (error instanceof Error && error.message.startsWith("El enlace get.php")) throw error;
   }
+  if (server) server = normalizeXtreamServer(server);
   return { server, username, password, playlistUrl };
 }
 

@@ -101,9 +101,18 @@
         <div class="table-wrap"><table><thead><tr><th>Fecha</th><th>Usuario</th><th>Solicitud</th><th>Mensaje</th><th></th></tr></thead><tbody id="change-requests"></tbody></table></div>
       </section>
       <section class="panel">
-        <div class="section-title"><h2>Actividad reciente</h2><button class="secondary" id="reload-events">ACTUALIZAR</button></div>
+        <div class="section-title"><div><h2>Actividad reciente</h2><p class="muted activity-subtitle" id="events-summary">Últimos accesos y acciones de las aplicaciones.</p></div><button class="secondary" id="reload-events" type="button">ACTUALIZAR</button></div>
         <p class="muted" id="connected-apps">Aplicaciones conectadas: aún sin datos.</p>
-        <div class="table-wrap"><table><thead><tr><th>Fecha</th><th>Usuario</th><th>Evento</th><th>Aplicación</th><th>Dispositivo</th></tr></thead><tbody id="events"></tbody></table></div>
+        <div class="activity-tools" aria-label="Controles de actividad">
+          <label class="compact-label">Buscar<input id="events-search" type="search" placeholder="Usuario, evento o aplicación"></label>
+          <label class="compact-label">Evento<select id="events-type"><option value="">Todos</option><option value="login_success">Ingresos correctos</option><option value="login_failed">Intentos fallidos</option><option value="catalog_access">Catálogo abierto</option><option value="login_expired">Suscripción vencida</option></select></label>
+          <label class="compact-label">Mostrar<select id="events-limit"><option value="25">25 registros</option><option value="50" selected>50 registros</option><option value="100">100 registros</option></select></label>
+          <label class="check-label"><input id="events-auto-refresh" type="checkbox"> Actualizar cada minuto</label>
+          <button class="secondary" id="export-events" type="button">EXPORTAR CSV</button>
+          <button class="danger" id="delete-events" type="button" disabled>BORRAR SELECCIONADOS</button>
+        </div>
+        <p id="events-status" class="muted" role="status"></p>
+        <div class="table-wrap"><table><thead><tr><th><input id="select-all-events" type="checkbox" aria-label="Seleccionar toda la actividad visible"></th><th>Fecha</th><th>Usuario</th><th>Evento</th><th>Aplicación</th><th>Dispositivo</th></tr></thead><tbody id="events"></tbody></table></div>
       </section>
       <button class="secondary" id="disconnect">DESCONECTAR</button>
     </div>

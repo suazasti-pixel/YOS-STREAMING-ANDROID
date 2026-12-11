@@ -204,7 +204,15 @@ $("membership-form").addEventListener("submit", async event => {
     rememberMembershipUsername(username);
     $("membership-password").value = "";
     await enterProviderSetup();
-  } catch (error) { showMembershipStatus(error.message || "No se pudo iniciar sesión.", "error"); }
+  } catch (error) {
+    const message = String(error?.message || "");
+    showMembershipStatus(
+      /failed to fetch|networkerror|load failed/i.test(message)
+        ? "El servidor de acceso está temporalmente no disponible. Intenta de nuevo en unos minutos."
+        : (message || "No se pudo iniciar sesión."),
+      "error"
+    );
+  }
   finally { button.disabled = false; }
 });
 

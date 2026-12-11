@@ -4,6 +4,8 @@ let base = "";
 let adminKey = "";
 let users = [];
 let latestOverview = null;
+let events = [];
+let eventRefreshTimer = null;
 const date = value => value ? new Intl.DateTimeFormat("es-CO", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value)) : "Pendiente de activación";
 function message(text, kind = "") {
   for (const id of ["status", "dashboard-status"]) {
@@ -31,9 +33,61 @@ function renderUsers() {
     const td = row.insertCell(); td.append(button);
   }
 }
-function renderEvents(events) {
-  const tbody = $("events"); tbody.replaceChildren();
-  for (const event of events) { const row = tbody.insertRow(); cell(row, date(event.created_at)); cell(row, event.identifier); cell(row, event.event); cell(row, event.details?.app || "Aplicación YOS"); cell(row, event.details?.device || event.device_id || "—"); }
+const eventLabels = { login_success: "Ingreso correcto", login_failed: "Intento fallido", catalog_access: "Catálogo abierto", login_expired: "Suscripción vencida", login_suspended: "Cuenta suspendida", change_requested: "Solicitud de cambio", activity_deleted: "Limpieza de actividad", user_deleted: "Cuenta eliminada" };
+function eventDevice(event) {
+  const value = event.details?.device || event.device_id || event.user_agent || "";
+  if (!value) return "—";
+  if (/android/i.test(value)) return /bluestacks/i.test(value) ? "BlueStacks Android" : "Android";
+  if (/windows/i.test(value)) return "Windows";
+  if (/iphone|ipad|ios/i.test(value)) return "iPhone/iPad";
+  return value.length > 32 ? `${value.slice(0, 32)}…` : value;
+}
+function visibleEvents() {
+  const search = $("events-search").value.trim().toLowerCase(); const type = $("events-type").value;
+  return events.filter(event => {
+    const text = [event.identifier, event.event, event.details?.app, eventDevice(event)].join(" ").toLowerCase();
+    return (!type || event.event === type) && (!search || text.includes(search));
+  });
+}
+function updateEventsSelection() {
+  const selected = document.querySelectorAll(".event-select:checked").length;
+  $("delete-events").disabled = selected === 0;
+  $("delete-events").textContent = selected ? `BORRAR ${selected} SELECCIONADO${selected === 1 ? "" : "S"}` : "BORRAR SELECCIONADOS";
+  const checks = [...document.querySelectorAll(".event-select")];
+  $("select-all-events").checked = checks.length > 0 && checks.every(check => check.checked);
+  $("select-all-events").indeterminate = selected > 0 && selected < checks.length;
+}
+function renderEvents() {
+  const filtered = visibleEvents(); const tbody = $("events"); tbody.replaceChildren();
+  $("events-summary").textContent = `${filtered.length} de ${events.length} registros cargados. Selecciona los que quieras borrar.`;
+  if (!filtered.length) { const row = tbody.insertRow(); const empty = cell(row, "No hay actividad con esos filtros.", "activity-empty"); empty.colSpan = 6; updateEventsSelection(); return; }
+  for (const event of filtered) {
+    const row = tbody.insertRow(); const select = document.createElement("input"); select.type = "checkbox"; select.className = "event-select"; select.value = event.id; select.setAttribute("aria-label", `Seleccionar actividad de ${event.identifier}`); select.addEventListener("change", updateEventsSelection); row.insertCell().append(select);
+    cell(row, date(event.created_at)); cell(row, event.identifier); cell(row, eventLabels[event.event] || event.event, `event-tag ${event.event}`); cell(row, event.details?.app || "Aplicación YOS"); const device = cell(row, eventDevice(event), "device-cell"); device.title = event.user_agent || event.details?.device || event.device_id || "";
+  }
+  updateEventsSelection();
+}
+async function loadEvents() {
+  const limit = Number($("events-limit").value || 50); const data = await api(`/v1/admin/events?limit=${limit}`);
+  events = data.events || []; renderEvents();
+  $("events-status").textContent = `Actualizado a las ${new Intl.DateTimeFormat("es-CO", { hour: "2-digit", minute: "2-digit" }).format(new Date())}.`;
+}
+function exportEvents() {
+  const rows = visibleEvents(); if (!rows.length) return message("No hay registros visibles para exportar.", "error");
+  const csv = [["Fecha", "Usuario", "Evento", "Aplicación", "Dispositivo"], ...rows.map(event => [date(event.created_at), event.identifier, eventLabels[event.event] || event.event, event.details?.app || "Aplicación YOS", eventDevice(event)])].map(row => row.map(value => `"${String(value).replaceAll('"', '""')}"`).join(",")).join("\n");
+  const url = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" })); const link = document.createElement("a"); link.href = url; link.download = `yos-actividad-${new Date().toISOString().slice(0, 10)}.csv`; link.click(); URL.revokeObjectURL(url);
+}
+async function deleteSelectedEvents() {
+  const ids = [...document.querySelectorAll(".event-select:checked")].map(check => check.value); if (!ids.length) return;
+  if (!window.confirm(`¿Borrar definitivamente ${ids.length} registro${ids.length === 1 ? "" : "s"} de actividad? Esta acción no se puede deshacer.`)) return;
+  $("delete-events").disabled = true;
+  try { const result = await api("/v1/admin/events", { method: "DELETE", body: JSON.stringify({ ids }) }); await loadEvents(); await loadOverview(); message(`${result.deleted || ids.length} registros de actividad eliminados.`, "ok"); }
+  catch (error) { message(error.message, "error"); }
+  finally { updateEventsSelection(); }
+}
+function setEventsAutoRefresh() {
+  if (eventRefreshTimer) window.clearInterval(eventRefreshTimer); eventRefreshTimer = null;
+  if ($("events-auto-refresh").checked) eventRefreshTimer = window.setInterval(() => loadEvents().catch(error => { $("events-status").textContent = error.message; }), 60_000);
 }
 function renderOverview(data) {
   latestOverview = data;
@@ -132,12 +186,16 @@ async function resolveChangeRequest(id, action) {
   try { await api(`/v1/admin/change-requests/${id}/${action}`, { method: "POST", body: JSON.stringify({ note }) }); await loadChangeRequests(); message("Solicitud actualizada.", "ok"); }
   catch (error) { message(error.message, "error"); }
 }
-async function refresh() {
-  message("Cargando cuentas y actividad…");
-  const [userData, eventData, changeData, overviewData] = await Promise.all([api("/v1/admin/users"), api("/v1/admin/events?limit=100"), api("/v1/admin/change-requests?status=pending"), api("/v1/admin/overview").catch(() => null)]);
-  users = userData.users; renderUsers(); renderEvents(eventData.events); renderChangeRequests(changeData.requests || []);
+async function loadOverview() {
+  const overviewData = await api("/v1/admin/overview").catch(() => null);
   if (overviewData) renderOverview(overviewData);
   else $("connected-apps").textContent = "El resumen se activará al actualizar la función YOS Membership.";
+}
+async function refresh() {
+  message("Cargando cuentas y actividad…");
+  const [userData, changeData] = await Promise.all([api("/v1/admin/users"), api("/v1/admin/change-requests?status=pending")]);
+  users = userData.users; renderUsers(); renderChangeRequests(changeData.requests || []);
+  await Promise.all([loadEvents(), loadOverview()]);
   await loadUpdateConfig();
   await loadSourceHealth();
   message("Conectado. Las contraseñas nunca se muestran.", "ok");
@@ -178,7 +236,14 @@ $("update-config-form").addEventListener("submit", async event => {
 });
 $("shared-source-type").addEventListener("change", updateSourceFields);
 $("reload").addEventListener("click", () => refresh().catch(error => message(error.message, "error")));
-$("reload-events").addEventListener("click", () => refresh().catch(error => message(error.message, "error")));
+$("reload-events").addEventListener("click", () => loadEvents().catch(error => { $("events-status").textContent = error.message; }));
+$("events-search").addEventListener("input", renderEvents);
+$("events-type").addEventListener("change", renderEvents);
+$("events-limit").addEventListener("change", () => loadEvents().catch(error => { $("events-status").textContent = error.message; }));
+$("events-auto-refresh").addEventListener("change", setEventsAutoRefresh);
+$("select-all-events").addEventListener("change", event => { document.querySelectorAll(".event-select").forEach(check => { check.checked = event.currentTarget.checked; }); updateEventsSelection(); });
+$("export-events").addEventListener("click", exportEvents);
+$("delete-events").addEventListener("click", deleteSelectedEvents);
 $("reload-change-requests").addEventListener("click", () => loadChangeRequests().catch(error => message(error.message, "error")));
 $("reload-updates").addEventListener("click", () => loadUpdateConfig());
 $("reload-owner-monitoring").addEventListener("click", () => loadSourceHealth());

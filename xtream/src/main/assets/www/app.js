@@ -42,6 +42,8 @@ const yosAppId = String(window.YOS_APP_ID || "yos-xtream-android");
 const yosAppVersionCode = Number(window.YOS_APP_VERSION_CODE || 0);
 let membershipReady = false;
 let centralAccessBlocked = false;
+let centralCatalogEnabled = false;
+let centralCatalogConfigured = false;
 let membershipExpiryTimer = 0;
 let activeMembershipSession = null;
 
@@ -103,6 +105,8 @@ async function loadCentralControl() {
   try {
     const data = await membershipApi(`/v1/app-config?app=${encodeURIComponent(yosAppId)}`);
     const config = data.config || {}; const minimum = Number(config.minimum_version_code || 0);
+    centralCatalogEnabled = Boolean(config.shared_catalog_enabled);
+    centralCatalogConfigured = Boolean(config.shared_catalog_configured);
     const forceUpdate = config.update_mode === "required" && yosAppVersionCode < minimum;
     centralAccessBlocked = Boolean(config.maintenance_enabled || forceUpdate);
     if (centralAccessBlocked) {
@@ -144,7 +148,17 @@ async function enterProviderSetup() {
       await connectCentralXtream(data.source);
       return;
     }
-  } catch { /* Sin catálogo central: se conserva el inicio de proveedor manual. */ }
+  } catch (error) {
+    if (centralCatalogEnabled) {
+      showMembershipLogin();
+      const reason = centralCatalogConfigured
+        ? (error.message || "No se pudo abrir el catálogo central.")
+        : "El catálogo central está activado, pero el administrador aún no ha configurado una fuente Xtream o M3U válida.";
+      showMembershipStatus(reason, "error");
+      return;
+    }
+    /* Cuando el catálogo central está desactivado, se permite el proveedor manual. */
+  }
   $("login-view").hidden = false;
   restoreSavedSession();
 }

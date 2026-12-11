@@ -79,7 +79,8 @@
           <label>Extender días (opcional)<input name="days" type="number" min="1" max="366" placeholder="No cambiar"></label>
           <label>Fijar vencimiento (opcional)<input name="expiresAt" type="datetime-local"></label>
           <button>GUARDAR CAMBIOS</button><button class="secondary" type="button" id="cancel-edit">CANCELAR</button>
-        </form><p class="muted">Cambiar usuario, clave o suspender la cuenta revoca sus sesiones abiertas.</p>
+          <button class="danger" type="button" id="delete-user">ELIMINAR CUENTA</button>
+        </form><p class="muted">Cambiar usuario, clave o suspender la cuenta revoca sus sesiones abiertas. Al eliminarla se borran la suscripción, sesiones y solicitudes; el historial de actividad se conserva sin vincularlo a la cuenta.</p>
       </section>
       <section class="panel">
         <div class="section-title"><h2>Solicitudes de cambio</h2><button class="secondary" id="reload-change-requests">ACTUALIZAR</button></div>

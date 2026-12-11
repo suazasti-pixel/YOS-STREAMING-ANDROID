@@ -150,6 +150,20 @@ $("reload-events").addEventListener("click", () => refresh().catch(error => mess
 $("reload-change-requests").addEventListener("click", () => loadChangeRequests().catch(error => message(error.message, "error")));
 $("reload-updates").addEventListener("click", () => loadUpdateConfig());
 $("cancel-edit").addEventListener("click", () => { $("edit-panel").hidden = true; });
+$("delete-user").addEventListener("click", async () => {
+  const form = $("edit-form");
+  const id = form.elements.id.value;
+  const username = form.elements.username.value || "esta cuenta";
+  if (!id) return;
+  const confirmed = window.confirm(`¿Eliminar definitivamente la cuenta “${username}”? Esta acción no se puede deshacer. Se borrarán su suscripción, sesiones y solicitudes; el historial de actividad quedará sin vincular a la cuenta.`);
+  if (!confirmed) return;
+  try {
+    await api(`/v1/admin/users/${id}`, { method: "DELETE" });
+    $("edit-panel").hidden = true;
+    await refresh();
+    message("Cuenta eliminada definitivamente.", "ok");
+  } catch (error) { message(error.message, "error"); }
+});
 $("disconnect").addEventListener("click", () => { adminKey = ""; sessionStorage.clear(); location.reload(); });
 // El panel puede abrirse directamente desde Windows. En ese caso no tiene un
 // origen HTTP propio, por eso se preconfigura la URL pública de YOS Membership.

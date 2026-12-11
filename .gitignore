@@ -1,1 +1,7 @@
 /private-yos-xtream-accounts.json
+/.android-command-line-tools.zip
+/.android-sdk/
+/.android-tools-extract/
+/.gradle/
+/local.properties
+/xtream/build/

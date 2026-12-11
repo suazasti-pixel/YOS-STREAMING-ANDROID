@@ -78,11 +78,18 @@ function exportEvents() {
   const url = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" })); const link = document.createElement("a"); link.href = url; link.download = `yos-actividad-${new Date().toISOString().slice(0, 10)}.csv`; link.click(); URL.revokeObjectURL(url);
 }
 async function deleteSelectedEvents() {
-  const ids = [...document.querySelectorAll(".event-select:checked")].map(check => check.value); if (!ids.length) return;
+  const ids = [...document.querySelectorAll(".event-select:checked")].map(check => Number(check.value)).filter(Number.isSafeInteger); if (!ids.length) { $("events-status").textContent = "No se encontraron identificadores válidos para borrar."; $("events-status").className = "error"; return; }
   if (!window.confirm(`¿Borrar definitivamente ${ids.length} registro${ids.length === 1 ? "" : "s"} de actividad? Esta acción no se puede deshacer.`)) return;
   $("delete-events").disabled = true;
-  try { const result = await api("/v1/admin/events", { method: "DELETE", body: JSON.stringify({ ids }) }); await loadEvents(); await loadOverview(); message(`${result.deleted || ids.length} registros de actividad eliminados.`, "ok"); }
-  catch (error) { message(error.message, "error"); }
+  $("events-status").textContent = `Borrando ${ids.length} registro${ids.length === 1 ? "" : "s"}…`; $("events-status").className = "muted";
+  try {
+    const result = await api("/v1/admin/events", { method: "DELETE", body: JSON.stringify({ ids }) });
+    const deleted = Number(result.deleted || 0);
+    await loadEvents(); await loadOverview();
+    const text = deleted ? `${deleted} registro${deleted === 1 ? "" : "s"} de actividad eliminado${deleted === 1 ? "" : "s"}.` : "No se encontró ningún registro para borrar. Actualiza la lista e inténtalo otra vez.";
+    $("events-status").textContent = text; $("events-status").className = deleted ? "ok" : "error"; message(text, deleted ? "ok" : "error");
+  }
+  catch (error) { const text = `No se pudo borrar: ${error.message}`; $("events-status").textContent = text; $("events-status").className = "error"; message(text, "error"); }
   finally { updateEventsSelection(); }
 }
 function setEventsAutoRefresh() {

@@ -122,6 +122,7 @@ function showMembershipLogin() {
   document.querySelectorAll("video,audio").forEach(media => { try { media.pause(); media.removeAttribute("src"); media.load(); } catch { /* El reproductor puede ser nativo. */ } });
   $("catalog-view").hidden = true;
   $("login-view").hidden = true;
+  $("logout").hidden = true;
   $("membership-view").hidden = false;
 }
 async function enterProviderSetup() {
@@ -1879,6 +1880,11 @@ $("parental-form").addEventListener("submit", async event => {
   } catch (error) { setStatus("parental-status", error.message || "No se pudo guardar el PIN.", "error"); }
 });
 $("logout").addEventListener("click", () => {
+  const membership = membershipSession();
+  if (membership?.token && membershipConfigured()) {
+    membershipApi("/v1/auth/logout", { method: "POST", headers: { authorization: "Bearer " + membership.token } }).catch(() => {});
+  }
+  clearMembershipSession();
   cancelPendingApiRequests();
   if (bridge()) bridge().clearSavedCredentials();
   state.credentials = null; state.items = []; state.filtered = []; state.globalSearch = false; state.sportsMode = false; searchSequence++;
@@ -1886,11 +1892,12 @@ $("logout").addEventListener("click", () => {
   categoryCache.clear(); itemCache.clear(); seriesCache.clear();
   fallbackCatalogCache.clear();
   guideCache.clear(); guidePending.clear(); state.showFavorites = false;
-  $("catalog-view").hidden = true; $("logout").hidden = true; $("login-view").hidden = false;
   renderRecent();
   $("server").value = ""; $("username").value = ""; $("password").value = ""; $("m3u-url").value = "";
   $("remember").checked = shouldPersistSession(); $("clear-saved").hidden = true; setHttpWarning();
-  setStatus("login-status", "Sesión cerrada y cuenta eliminada de este dispositivo."); $("server").focus();
+  showMembershipLogin();
+  showMembershipStatus("Sesión cerrada. Ingresa nuevamente con tu cuenta YOS.", "ok");
+  $("membership-password").focus();
 });
 window.yosHandleBack = () => {
   if ($("theme-dialog").open) { $("theme-dialog").close(); return true; }

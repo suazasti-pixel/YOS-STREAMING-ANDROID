@@ -304,10 +304,11 @@
       if (event.key === "Escape" || event.key === "Backspace" || event.keyCode === 461 || event.keyCode === 10009) {
         var player = document.getElementById("yos-lg-player");
         if (player && !player.hidden) { event.preventDefault(); closePlayer(); }
-      } else if (event.key === "ChannelUp") {
-        event.preventDefault(); step(-1);
-      } else if (event.key === "ChannelDown") {
+      } else if (event.key === "ChannelUp" || event.key === "PageUp" || event.keyCode === 33) {
+        // On an LG remote, channel up moves to the next item in the current row.
         event.preventDefault(); step(1);
+      } else if (event.key === "ChannelDown" || event.key === "PageDown" || event.keyCode === 34) {
+        event.preventDefault(); step(-1);
       }
     }, true);
   });

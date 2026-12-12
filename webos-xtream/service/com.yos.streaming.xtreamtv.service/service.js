@@ -36,7 +36,9 @@ function buildApiUrl(input) {
     throw new Error("Escribe el servidor como http://dominio:puerto o https://dominio:puerto.");
   }
   if (!input.username || !input.password) throw new Error("Escribe usuario y contraseña.");
-  base.pathname = base.pathname.replace(/\/+$/, "") + "/player_api.php";
+  // Accept a provider base address as well as a copied player_api.php/get.php
+  // address.  This prevents a duplicated endpoint from returning HTTP 404.
+  base.pathname = base.pathname.replace(/\/(?:player_api|get)\.php\/?$/i, "").replace(/\/+$/, "") + "/player_api.php";
   base.searchParams.set("username", String(input.username));
   base.searchParams.set("password", String(input.password));
   if (input.action) base.searchParams.set("action", input.action);

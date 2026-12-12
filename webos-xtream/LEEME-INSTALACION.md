@@ -1,13 +1,13 @@
 # YOS Xtream para LG webOS
 
-Aplicación **YOS Xtream 3.20.0 para LG webOS**, independiente de las apps Android YOS Streaming y YOS Xtream. El televisor LG usa el paquete `.ipk`; no se le instala el APK Android. Esta versión ordena los campos de conexión y elimina el bloque de acceso rápido; conserva el auto ocultado del reproductor y no guarda credenciales en webOS.
+Aplicación **YOS Xtream 3.29.0 para LG webOS**, independiente de las apps Android YOS Streaming y YOS Xtream. El televisor LG usa el paquete `.ipk`; no se le instala el APK Android. Esta edición está diseñada para una pantalla grande: botones grandes, foco visible, navegación con flechas/OK, cambio de canal con CH+/CH− y reproducción a pantalla completa. No guarda credenciales del proveedor en webOS.
 
 ## Descargar el instalador
 
 1. En GitHub, abre **Actions** y entra en **Crear app YOS para LG webOS**.
 2. Abre la ejecución más reciente que terminó correctamente.
-3. En **Artifacts**, descarga **YOS-3.20-LG-Instalador-Windows** si quieres el instalador guiado. Extrae el ZIP completo y ejecuta `INSTALAR-YOS-XTREAM-LG.bat`.
-4. También puedes descargar **YOS-3.20-LG-webOS-IPK** si solo necesitas el paquete `.ipk` para instalarlo manualmente.
+3. En **Artifacts**, descarga **YOS-3.29-LG-Instalador-Windows** si quieres el instalador guiado. Extrae el ZIP completo y ejecuta `INSTALAR-YOS-XTREAM-LG.bat`.
+4. También puedes descargar **YOS-3.29-LG-webOS-IPK** si solo necesitas el paquete `.ipk` para instalarlo manualmente.
 
 ## Instalar para pruebas personales
 

@@ -1,4 +1,4 @@
-YOS XTREAM 3.20 PARA LG webOS - INSTALADOR WINDOWS
+YOS XTREAM 3.29 PARA LG webOS - INSTALADOR WINDOWS
 
 CONTENIDO DEL ZIP
 - INSTALAR-YOS-XTREAM-LG.bat: inicia el instalador con doble clic.
@@ -20,9 +20,9 @@ INSTALAR O ACTUALIZAR
 3. Escribe el nombre exacto del TV que registraste (por ejemplo: myTV).
 4. Espera a que termine. El instalador instala/actualiza YOS Xtream y la abre.
 
-La versión 3.20 ordena los campos de conexión en vertical y elimina el bloque
-de acceso rápido. Conserva el auto ocultado del reproductor y no guarda las
-credenciales en webOS.
+La versión 3.29 está optimizada para pantallas grandes: foco muy visible,
+botones grandes, flechas/OK del control, cambio de canal con CH+/CH−,
+reproductor a pantalla completa y no guarda las credenciales en webOS.
 
 El instalador no almacena la passphrase del televisor. La conexion y sus claves
 son administradas por la herramienta oficial webOS CLI.
